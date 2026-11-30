@@ -304,7 +304,7 @@ public class UserServiceImpl implements UserService {
 
         UserPoints userPoints = userFollowed.getUserPoints();
 
-        userPoints.setPoints(userPoints.getPoints() + NUM_POINTS_PER_FOLLOW);
+        userPoints.addPoints(NUM_POINTS_PER_FOLLOW);
 
         PointsRegister pointsRegister = PointsRegister.createNewFollowPointsRegister(
                 NUM_POINTS_PER_FOLLOW, userFollowed, follow);
@@ -336,7 +336,7 @@ public class UserServiceImpl implements UserService {
 
         UserPoints userPoints = userUnFollowed.getUserPoints();
 
-        userPoints.setPoints(userPoints.getPoints() - NUM_POINTS_PER_FOLLOW);
+        userPoints.reducePoints(NUM_POINTS_PER_FOLLOW);
 
         return !followDao.existsById(follow.getId());
 
