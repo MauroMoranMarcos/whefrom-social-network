@@ -100,9 +100,9 @@ public class UserServiceImpl implements UserService {
 
         if (user.get().getUserPenalty().getBlockedUntil().isAfter(LocalDate.now())) {
             throw new BlockedException();
-        } else {
-            user.get().unblock();
         }
+
+        user.get().unblock();
 
         return user.get();
 
@@ -220,7 +220,7 @@ public class UserServiceImpl implements UserService {
         mailMessage.setSubject(mailSubject);
 
         mailSender.send(mailMessage);
-        
+
     }
 
     @Override
