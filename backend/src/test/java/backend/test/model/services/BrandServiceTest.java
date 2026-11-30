@@ -571,10 +571,10 @@ public class BrandServiceTest {
         userDao.save(brand2);
         User user = createNormalUser("user");
         userService.signUp(user);
-        user.getUserPoints().setPoints(100000L);
+        user.getUserPoints().addPoints(100000L);
         User user2 = createNormalUser("user2");
         userService.signUp(user2);
-        user2.getUserPoints().setPoints(1501L);
+        user2.getUserPoints().addPoints(1501L);
 
         Reward reward1 = brandService.uploadReward("name1", "description1", LocalDate.now().plusYears(1),
                 1000L, 0L, 501L, imgFile, brand1.getId());
@@ -633,7 +633,7 @@ public class BrandServiceTest {
         userDao.save(brand2);
         User user = createNormalUser("user");
         userService.signUp(user);
-        user.getUserPoints().setPoints(1502L);
+        user.getUserPoints().addPoints(1502L);
 
         Reward reward1 = brandService.uploadReward("name1", "description1", LocalDate.now().plusYears(1),
                 1000L, 0L, 501L, imgFile, brand1.getId());
@@ -761,7 +761,7 @@ public class BrandServiceTest {
         userService.signUp(brand);
         User user = createNormalUser("user");
         userService.signUp(user);
-        user.getUserPoints().setPoints(2000L);
+        user.getUserPoints().addPoints(2000L);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
                 1000L, 0L, 50L, imgFile, brand.getId());
@@ -812,7 +812,7 @@ public class BrandServiceTest {
         userService.signUp(brand);
         User user = createNormalUser("user");
         userService.signUp(user);
-        user.getUserPoints().setPoints(500L);
+        user.getUserPoints().addPoints(500L);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
                 1000L, 0L, 50L, imgFile, brand.getId());
@@ -831,7 +831,7 @@ public class BrandServiceTest {
         brand.verify();
         User user = createNormalUser("user");
         userService.signUp(user);
-        user.getUserPoints().setPoints(2000L);
+        user.getUserPoints().addPoints(2000L);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
                 1000L, 0L, 0L, imgFile, brand.getId());
@@ -851,7 +851,7 @@ public class BrandServiceTest {
         brand.verify();
         User user = createNormalUser("user");
         userService.signUp(user);
-        user.getUserPoints().setPoints(2000L);
+        user.getUserPoints().addPoints(2000L);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
                 1000L, 0L, 50L, imgFile, brand.getId());
@@ -873,7 +873,7 @@ public class BrandServiceTest {
         userService.signUp(brand);
         User user = createNormalUser("user");
         userService.signUp(user);
-        user.getUserPoints().setPoints(2000L);
+        user.getUserPoints().addPoints(2000L);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
                 1000L, 0L, 50L, imgFile, brand.getId());
@@ -920,7 +920,7 @@ public class BrandServiceTest {
 
         assertFalse(rewardClaimedDao.existsByUserAndReward(user, reward));
 
-        user.getUserPoints().setPoints(2000L);
+        user.getUserPoints().addPoints(2000L);
 
         brandService.claimReward(user.getId(), reward.getId());
 
@@ -940,7 +940,7 @@ public class BrandServiceTest {
         userService.signUp(brand);
         User user = createNormalUser("user");
         userService.signUp(user);
-        user.getUserPoints().setPoints(2000L);
+        user.getUserPoints().addPoints(2000L);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
                 1000L, 2L, 50L, imgFile, brand.getId());
@@ -969,7 +969,7 @@ public class BrandServiceTest {
         userService.signUp(brand);
         User user = createNormalUser("user");
         userService.signUp(user);
-        user.getUserPoints().setPoints(2000L);
+        user.getUserPoints().addPoints(2000L);
 
         Reward reward1 = brandService.uploadReward("name", "description", LocalDate.now(),
                 1000L, 0L, 50L, imgFile, brand.getId());
@@ -996,7 +996,7 @@ public class BrandServiceTest {
         userService.signUp(brand);
         User user = createNormalUser("user");
         userService.signUp(user);
-        user.getUserPoints().setPoints(2000L);
+        user.getUserPoints().addPoints(2000L);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
                 1000L, 0L, 50L, imgFile, brand.getId());
@@ -1047,13 +1047,13 @@ public class BrandServiceTest {
         userService.signUp(brand);
         User user1 = createNormalUser("user1");
         userService.signUp(user1);
-        user1.getUserPoints().setPoints(10000L);
+        user1.getUserPoints().addPoints(10000L);
         User user2 = createNormalUser("user2");
         userService.signUp(user2);
-        user2.getUserPoints().setPoints(10000L);
+        user2.getUserPoints().addPoints(10000L);
         User user3 = createNormalUser("user3");
         userService.signUp(user3);
-        user3.getUserPoints().setPoints(10000L);
+        user3.getUserPoints().addPoints(10000L);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
                 1000L, 0L, 50L, imgFile, brand.getId());
