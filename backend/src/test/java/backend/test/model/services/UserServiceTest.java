@@ -361,8 +361,7 @@ public class UserServiceTest {
         assertTrue(userSettings.getPrivacyPublic());
         assertTrue(userSettings.getNotifyMe());
 
-        userSettings.setPrivacyPublic(false);
-        userSettings.setNotifyMe(false);
+        userSettings.updateUserSettings(false, false);
 
         userService.updateUserSettings(user.getId(), false, false);
 
@@ -716,7 +715,7 @@ public class UserServiceTest {
         User user1 = createUser("userName1");
         userService.signUp(user1);
 
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("userName2");
         userService.signUp(user2);
@@ -736,7 +735,7 @@ public class UserServiceTest {
         User user1 = createUser("userName1");
         userService.signUp(user1);
 
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("userName2");
         userService.signUp(user2);
@@ -817,7 +816,7 @@ public class UserServiceTest {
         User user1 = createUser("userName1");
         userService.signUp(user1);
 
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("userName2");
         userService.signUp(user2);
@@ -836,7 +835,7 @@ public class UserServiceTest {
         User user1 = createUser("userName1");
         userService.signUp(user1);
 
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("userName2");
         userService.signUp(user2);
@@ -960,7 +959,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("userName2");
         userService.signUp(user2);
 
@@ -975,7 +974,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         assertThrows(InstanceNotFoundException.class, () ->
                 userService.requestFollow(NON_EXISTENT_ID, user1.getId()));
@@ -999,7 +998,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         assertThrows(PermissionException.class, () ->
                 userService.requestFollow(user1.getId(), user1.getId()));
@@ -1011,7 +1010,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("userName2");
         userService.signUp(user2);
 
@@ -1042,7 +1041,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("userName2");
         userService.signUp(user2);
 
@@ -1060,7 +1059,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("userName2");
         userService.signUp(user2);
 
@@ -1080,7 +1079,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         assertThrows(InstanceNotFoundException.class, () ->
                 userService.deleteRequestFollow(NON_EXISTENT_ID, user1.getId()));
@@ -1104,7 +1103,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         assertThrows(PermissionException.class, () ->
                 userService.deleteRequestFollow(user1.getId(), user1.getId()));
@@ -1116,7 +1115,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("userName2");
         userService.signUp(user2);
 
@@ -1131,7 +1130,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("userName2");
         userService.signUp(user2);
         User user3 = createUser("userName3");
@@ -1163,7 +1162,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("userName2");
         userService.signUp(user2);
         User user3 = createUser("userName3");
@@ -1185,7 +1184,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("userName2");
         userService.signUp(user2);
 
@@ -1208,7 +1207,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("userName2");
         userService.signUp(user2);
 
@@ -1226,7 +1225,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("userName2");
         userService.signUp(user2);
 
@@ -1243,7 +1242,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("userName2");
         userService.signUp(user2);
 
@@ -1260,7 +1259,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("userName2");
         userService.signUp(user2);
 
@@ -1281,7 +1280,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("userName2");
         userService.signUp(user2);
 
@@ -1299,7 +1298,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("userName2");
         userService.signUp(user2);
 
@@ -1316,7 +1315,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("userName2");
         userService.signUp(user2);
 
