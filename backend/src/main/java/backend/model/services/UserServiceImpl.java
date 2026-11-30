@@ -199,6 +199,12 @@ public class UserServiceImpl implements UserService {
 
         user.establishVerificationCode();
 
+        sendVerificationCodeEmail(email, user);
+
+    }
+
+    private void sendVerificationCodeEmail(String email, User user) throws IOException {
+
         inputStream = new FileInputStream("src/main/resources/messages_en.properties");
         properties.load(inputStream);
 
@@ -214,7 +220,7 @@ public class UserServiceImpl implements UserService {
         mailMessage.setSubject(mailSubject);
 
         mailSender.send(mailMessage);
-
+        
     }
 
     @Override
