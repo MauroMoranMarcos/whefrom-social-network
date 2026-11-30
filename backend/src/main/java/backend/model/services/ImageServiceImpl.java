@@ -101,11 +101,11 @@ public class ImageServiceImpl implements ImageService {
         LocalDateTime oneHour = userPoints.getPublicationTime().plusMinutes(60);
 
         if (LocalDateTime.now().isBefore(oneHour)) {
-            userPoints.setPoints(userPoints.getPoints() + NUM_POINTS_PUBLICATION_HOUR);
+            userPoints.addPoints(NUM_POINTS_PUBLICATION_HOUR);
         }
 
         if (LocalDateTime.now().isBefore(halfHour)) {
-            userPoints.setPoints(userPoints.getPoints() + NUM_POINTS_PUBLICATION_HALF_HOUR);
+            userPoints.addPoints(NUM_POINTS_PUBLICATION_HALF_HOUR);
         }
 
         Image image = new Image(title, description, location, imgFile, LocalDateTime.now(), userOpt.get());
@@ -496,7 +496,7 @@ public class ImageServiceImpl implements ImageService {
 
         UserPoints userPoints = userLiked.getUserPoints();
 
-        userPoints.setPoints(userPoints.getPoints() + NUM_POINTS_PER_IMG_LIKE);
+        userPoints.addPoints(NUM_POINTS_PER_IMG_LIKE);
 
         PointsRegister pointsRegister = PointsRegister.createNewImageLikePointsRegister(
                 NUM_POINTS_PER_IMG_LIKE, userLiked, imageLike);
@@ -540,7 +540,7 @@ public class ImageServiceImpl implements ImageService {
 
         UserPoints userPoints = userLiked.getUserPoints();
 
-        userPoints.setPoints(userPoints.getPoints() - NUM_POINTS_PER_IMG_LIKE);
+        userPoints.reducePoints(NUM_POINTS_PER_IMG_LIKE);
 
         return !imageLikeDao.existsById(imageLike.getId());
 
@@ -703,7 +703,7 @@ public class ImageServiceImpl implements ImageService {
 
         UserPoints userPoints = userCommented.getUserPoints();
 
-        userPoints.setPoints(userPoints.getPoints() + NUM_POINTS_PER_COMMENT);
+        userPoints.addPoints(NUM_POINTS_PER_COMMENT);
 
         PointsRegister pointsRegister = PointsRegister.createNewCommentPointsRegister(
                 NUM_POINTS_PER_COMMENT, userCommented, comment);
@@ -743,7 +743,7 @@ public class ImageServiceImpl implements ImageService {
 
         UserPoints userPoints = userCommentDeleted.getUserPoints();
 
-        userPoints.setPoints(userPoints.getPoints() - NUM_POINTS_PER_COMMENT);
+        userPoints.reducePoints(NUM_POINTS_PER_COMMENT);
 
         return !commentDao.existsById(commentId);
 
@@ -784,7 +784,7 @@ public class ImageServiceImpl implements ImageService {
 
         UserPoints userPoints = userCommented.getUserPoints();
 
-        userPoints.setPoints(userPoints.getPoints() + NUM_POINTS_PER_COMMENT);
+        userPoints.addPoints(NUM_POINTS_PER_COMMENT);
 
         PointsRegister pointsRegister = PointsRegister.createNewCommentPointsRegister(
                 NUM_POINTS_PER_COMMENT, userCommented, answer);
@@ -997,7 +997,7 @@ public class ImageServiceImpl implements ImageService {
 
         UserPoints userPoints = userLiked.getUserPoints();
 
-        userPoints.setPoints(userPoints.getPoints() + NUM_POINTS_PER_TAG_LIKE);
+        userPoints.addPoints(NUM_POINTS_PER_TAG_LIKE);
 
         PointsRegister pointsRegister = PointsRegister.createNewTagLikePointsRegister(
                 NUM_POINTS_PER_TAG_LIKE, userLiked, tagLike);
@@ -1037,7 +1037,7 @@ public class ImageServiceImpl implements ImageService {
 
         UserPoints userPoints = userLikeDeleted.getUserPoints();
 
-        userPoints.setPoints(userPoints.getPoints() - NUM_POINTS_PER_TAG_LIKE);
+        userPoints.reducePoints(NUM_POINTS_PER_TAG_LIKE);
 
         return !tagLikeDao.existsById(tagLike.getId());
 

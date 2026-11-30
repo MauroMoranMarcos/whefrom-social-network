@@ -377,7 +377,7 @@ public class BrandServiceImpl implements BrandService {
             throw new RewardAlreadyClaimedException();
         }
 
-        userPoints.setPoints(userPoints.getPoints() - reward.getPointsCost());
+        userPoints.reducePoints(reward.getPointsCost());
         reward.setStock(reward.getStock() - 1L);
 
         RewardClaimed rewardClaimed = new RewardClaimed(user, reward);
