@@ -474,7 +474,7 @@ public class UserServiceImpl implements UserService {
             throw new PermissionException();
         }
 
-        FollowRequest followRequest = new FollowRequest(user, userRequested);
+        FollowRequest followRequest = FollowRequest.createNew(user, userRequested);
 
         followRequestDao.save(followRequest);
 
