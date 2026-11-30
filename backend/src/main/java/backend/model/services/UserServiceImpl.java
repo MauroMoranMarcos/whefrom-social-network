@@ -268,8 +268,7 @@ public class UserServiceImpl implements UserService {
 
         UserSettings userSettings = userSettingsOpt.get();
 
-        userSettings.setPrivacyPublic(privacyPublic);
-        userSettings.setNotifyMe(notifyMe);
+        userSettings.updateUserSettings(privacyPublic, notifyMe);
 
         return userSettings;
 
@@ -638,7 +637,7 @@ public class UserServiceImpl implements UserService {
 
         UserSettings userSettings = user.getUserSettings();
 
-        userSettings.setShowUplRewardHelp(false);
+        userSettings.dontShowAgainUplRewardHelp();
 
         return userSettings;
 
@@ -651,7 +650,7 @@ public class UserServiceImpl implements UserService {
 
         UserSettings userSettings = user.getUserSettings();
 
-        userSettings.setShowUplImageHelp(false);
+        userSettings.dontShowAgainUplImageHelp();
 
         return userSettings;
 
