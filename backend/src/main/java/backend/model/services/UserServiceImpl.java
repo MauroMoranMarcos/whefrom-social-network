@@ -593,36 +593,7 @@ public class UserServiceImpl implements UserService {
             throw new ReportAlreadyGivenException();
         }
 
-        UserReport userReport = new UserReport(
-                null, explanation, false, LocalDateTime.now(), user, userReported);
-
-        if (Objects.equals(reason, "IDENTITY_FRAUD")) {
-            userReport.setReason(UserReport.Reason.IDENTITY_FRAUD);
-        }
-
-        if (Objects.equals(reason, "UNDER_16")) {
-            userReport.setReason(UserReport.Reason.UNDER_16);
-        }
-
-        if (Objects.equals(reason, "SPAM")) {
-            userReport.setReason(UserReport.Reason.SPAM);
-        }
-
-        if (Objects.equals(reason, "NAKED_OR_SEXUAL_ACTIVITY")) {
-            userReport.setReason(UserReport.Reason.NAKED_OR_SEXUAL_ACTIVITY);
-        }
-
-        if (Objects.equals(reason, "VIOLENCE")) {
-            userReport.setReason(UserReport.Reason.VIOLENCE);
-        }
-
-        if (Objects.equals(reason, "BULLYING")) {
-            userReport.setReason(UserReport.Reason.BULLYING);
-        }
-
-        if (Objects.equals(reason, "FRAUD")) {
-            userReport.setReason(UserReport.Reason.FRAUD);
-        }
+        UserReport userReport = UserReport.createNew(UserReport.Reason.valueOf(reason), explanation, user, userReported);
 
         userReportDao.save(userReport);
 
