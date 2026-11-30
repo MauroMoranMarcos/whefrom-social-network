@@ -298,7 +298,7 @@ public class UserServiceImpl implements UserService {
             throw new UserAlreadyFollowedException();
         }
 
-        Follow follow = new Follow(LocalDateTime.now(), user, userFollowed);
+        Follow follow = Follow.createNew(user, userFollowed);
 
         followDao.save(follow);
 
