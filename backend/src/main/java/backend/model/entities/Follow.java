@@ -18,7 +18,7 @@ public class Follow {
         return new Follow(user, followsUser);
     }
 
-    public Follow(User user, User followsUser) {
+    private Follow(User user, User followsUser) {
         this.since = LocalDateTime.now();
         this.user = user;
         this.followsUser = followsUser;
