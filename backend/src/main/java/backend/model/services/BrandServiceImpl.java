@@ -64,18 +64,11 @@ public class BrandServiceImpl implements BrandService {
             throw new DuplicateInstanceException("project.entities.user", user.getUserName());
         }
 
-        UserSettings userSettings = new UserSettings(user);
-
-        UserPenalty userPenalty = new UserPenalty(LocalDate.now().minusYears(1), LocalDate.now().minusYears(1), user);
-
-        user.setPassword(passwordEncoder.encode(user.getPassword()));
-        user.setRole(User.RoleType.BRAND_USER);
-        user.setUserSettings(userSettings);
-        user.setUserPenalty(userPenalty);
+        user.initBrandUser(user, passwordEncoder.encode(user.getPassword()));
 
         userDao.save(user);
-        userSettingsDao.save(userSettings);
-        userPenaltyDao.save(userPenalty);
+        userSettingsDao.save(user.getUserSettings());
+        userPenaltyDao.save(user.getUserPenalty());
 
     }
 
@@ -266,17 +259,9 @@ public class BrandServiceImpl implements BrandService {
                                      int page, int size)
             throws InstanceNotFoundException, PermissionException, HiddenImageException {
 
-        User brand = new User();
-        User userLogged = new User();
+        User brand = brandId != 0 ? permissionChecker.checkUser(brandId) : null;
+        User userLogged = userLoggedId != 0 ? permissionChecker.checkUser(userLoggedId) : null;
         boolean sameBrand = false;
-
-        if (brandId != 0) {
-            brand = permissionChecker.checkUser(brandId);
-        }
-
-        if (userLoggedId != 0) {
-            userLogged = permissionChecker.checkUser(userLoggedId);
-        }
 
         if (brandId != 0 && userLoggedId != 0) {
             sameBrand = brand.equals(userLogged);
@@ -392,7 +377,7 @@ public class BrandServiceImpl implements BrandService {
             throw new RewardAlreadyClaimedException();
         }
 
-        userPoints.setPoints(userPoints.getPoints() - reward.getPointsCost());
+        userPoints.reducePoints(reward.getPointsCost());
         reward.setStock(reward.getStock() - 1L);
 
         RewardClaimed rewardClaimed = new RewardClaimed(user, reward);

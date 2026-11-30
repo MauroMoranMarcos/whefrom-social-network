@@ -9,11 +9,15 @@ import javax.persistence.OneToOne;
 
 import java.time.LocalDate;
 import java.util.Objects;
+import java.util.Random;
 
 @Entity
 public class User {
 
     public enum RoleType {NORMAL_USER, BRAND_USER, ADMIN_USER};
+
+    private final int RANDOM_INIT = 100000;
+    private final int RANDOM_BOUND = 900000;
 
     private Long id;
     private String userName;
@@ -34,12 +38,47 @@ public class User {
     private UserPoints userPoints;
     private UserPenalty userPenalty;
 
-    public User() {}
+    protected User() {}
 
-    /*
-    Constructor to create a new object User with all attributes (Normal/Brand User with all info).
-     */
-    public User(String userName, String password, String name, String surname, String about, String email,
+    public void initNormalUser(User user, String password) {
+        UserSettings userSettings = UserSettings.createNew(user);
+        UserPoints userPoints = UserPoints.createNew(user);
+        UserPenalty userPenalty = UserPenalty.createNew(user);
+
+        this.userSettings = userSettings;
+        this.userPoints = userPoints;
+        this.userPenalty = userPenalty;
+        this.password = password;
+    }
+
+    public void initBrandUser(User user, String password) {
+        UserSettings userSettings = UserSettings.createNew(user);
+        UserPenalty userPenalty = UserPenalty.createNew(user);
+
+        this.userSettings = userSettings;
+        this.userPenalty = userPenalty;
+        this.password = password;
+        this.role = User.RoleType.BRAND_USER;
+    }
+
+    public void updateUser(String firstName, String lastName, String email, String phoneNumber, String about) {
+        this.name = firstName;
+        this.surname = lastName;
+        this.email = email;
+        this.phoneNumber = phoneNumber;
+        this.about = about;
+    }
+
+    public void updateUser(byte[] profilePicture) {
+        this.profilePicture = profilePicture;
+    }
+
+    public static User createNew(String userName, String password, String name, String surname, String about, String email,
+                                 LocalDate birthDate, String phoneNumber, byte[] profilePicture, RoleType role, String verificationCode) {
+        return new User(userName, password, name, surname, about, email, birthDate, phoneNumber, profilePicture, role, verificationCode);
+    }
+
+    private User(String userName, String password, String name, String surname, String about, String email,
                 LocalDate birthDate, String phoneNumber, byte[] profilePicture, RoleType role, String verificationCode) {
         this.userName = userName;
         this.password = password;
@@ -57,174 +96,13 @@ public class User {
         this.verificationCode = verificationCode;
     }
 
-    public User(String userName, String password, String name, String surname, String about, String email,
-                LocalDate birthDate, String phoneNumber, byte[] profilePicture, RoleType role) {
-        this.userName = userName;
-        this.password = password;
-        this.name = name;
-        this.surname = surname;
-        this.about = about;
-        this.email = email;
-        this.birthDate = birthDate;
-        this.phoneNumber = phoneNumber;
-        this.profilePicture = profilePicture;
-        this.role = role;
-        this.silenced = false;
-        this.blocked = false;
-        this.verified = false;
-        this.verificationCode = "";
-    }
-
-    public User(String userName, String password, String name, String email, LocalDate birthDate, RoleType role) {
-        this.userName = userName;
-        this.password = password;
-        this.name = name;
-        this.email = email;
-        this.about = "";
-        this.birthDate = birthDate;
-        this.role = role;
-        this.silenced = false;
-        this.blocked = false;
-        this.verified = false;
-        this.verificationCode = "";
-    }
-
-    public User(String userName, String password, String name, String surname, String email, LocalDate birthDate,
-                RoleType role) {
-        this.userName = userName;
-        this.password = password;
-        this.name = name;
-        this.surname = surname;
-        this.email = email;
-        this.about = "";
-        this.birthDate = birthDate;
-        this.role = role;
-        this.silenced = false;
-        this.blocked = false;
-        this.verified = false;
-        this.verificationCode = "";
-    }
-
-    public User(String userName, String password, String name, String surname, String about, String email,
-                LocalDate birthDate, RoleType role) {
-        this.userName = userName;
-        this.password = password;
-        this.name = name;
-        this.surname = surname;
-        this.about = about;
-        this.email = email;
-        this.birthDate = birthDate;
-        this.role = role;
-        this.silenced = false;
-        this.blocked = false;
-        this.verified = false;
-        this.verificationCode = "";
-    }
-
-    public User(String userName, String password, String name, String surname, String about, String email,
-                LocalDate birthDate, byte[] profilePicture, RoleType role) {
-        this.userName = userName;
-        this.password = password;
-        this.name = name;
-        this.surname = surname;
-        this.about = about;
-        this.email = email;
-        this.birthDate = birthDate;
-        this.profilePicture = profilePicture;
-        this.role = role;
-        this.verificationCode = "";
-    }
-
-    public User(String userName, String password, String email, LocalDate birthDate, RoleType role) {
-        this.userName = userName;
-        this.password = password;
-        this.email = email;
-        this.about = "";
-        this.birthDate = birthDate;
-        this.role = role;
-        this.silenced = false;
-        this.blocked = false;
-        this.verified = false;
-        this.verificationCode = "";
-    }
-
-    public User(String userName, String password, String name, String about, String email, String phoneNumber,
-                byte[] profilePicture, Boolean silenced, Boolean blocked, Boolean verified, RoleType role,
-                UserSettings userSettings) {
-        this.userName = userName;
-        this.password = password;
-        this.name = name;
-        this.about = about;
-        this.email = email;
-        this.phoneNumber = phoneNumber;
-        this.profilePicture = profilePicture;
-        this.silenced = silenced;
-        this.blocked = blocked;
-        this.verified = verified;
-        this.role = role;
-        this.userSettings = userSettings;
-    }
-
-    public User(String userName, String password, String name, String about, String email, String phoneNumber,
-                byte[] profilePicture, Boolean silenced, Boolean blocked, Boolean verified, RoleType role) {
-        this.userName = userName;
-        this.password = password;
-        this.name = name;
-        this.about = about;
-        this.email = email;
-        this.phoneNumber = phoneNumber;
-        this.profilePicture = profilePicture;
-        this.silenced = silenced;
-        this.blocked = blocked;
-        this.verified = verified;
-        this.role = role;
-    }
-
-    public User(String userName, String password, String name, String about, String email, String phoneNumber,
-                byte[] profilePicture, RoleType role) {
-        this.userName = userName;
-        this.password = password;
-        this.name = name;
-        this.about = about;
-        this.email = email;
-        this.phoneNumber = phoneNumber;
-        this.profilePicture = profilePicture;
-        this.role = role;
-        this.silenced = false;
-        this.blocked = false;
-        this.verified = false;
-    }
-
-    public User(String userName, String password, String name, String surname, String about, String email,
-                LocalDate birthDate, String phoneNumber, byte[] profilePicture, Boolean silenced, Boolean blocked,
-                Boolean verified, RoleType role, String verificationCode, UserSettings userSettings, UserPoints userPoints) {
-        this.userName = userName;
-        this.password = password;
-        this.name = name;
-        this.surname = surname;
-        this.about = about;
-        this.email = email;
-        this.birthDate = birthDate;
-        this.phoneNumber = phoneNumber;
-        this.profilePicture = profilePicture;
-        this.silenced = silenced;
-        this.blocked = blocked;
-        this.verified = verified;
-        this.role = role;
-        this.verificationCode = verificationCode;
-        this.userSettings = userSettings;
-        this.userPoints = userPoints;
-    }
-
-    //TODO: Add more constructors
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     public Long getId() {
         return id;
     }
 
-    public void setId(Long id) {
+    private void setId(Long id) {
         this.id = id;
     }
 
@@ -232,7 +110,7 @@ public class User {
         return userName;
     }
 
-    public void setUserName(String userName) {
+    private void setUserName(String userName) {
         this.userName = userName;
     }
 
@@ -240,15 +118,24 @@ public class User {
         return password;
     }
 
-    public void setPassword(String password) {
+    private void setPassword(String password) {
         this.password = password;
+    }
+
+    public void changePassword(String password) {
+        this.password = password;
+    }
+
+    public void restorePassword(String password) {
+        this.password = password;
+        this.verificationCode = "";
     }
 
     public String getName() {
         return name;
     }
 
-    public void setName(String name) {
+    private void setName(String name) {
         this.name = name;
     }
 
@@ -256,7 +143,7 @@ public class User {
         return surname;
     }
 
-    public void setSurname(String surname) {
+    private void setSurname(String surname) {
         this.surname = surname;
     }
 
@@ -264,7 +151,7 @@ public class User {
         return about;
     }
 
-    public void setAbout(String about) {
+    private void setAbout(String about) {
         this.about = about;
     }
 
@@ -272,7 +159,7 @@ public class User {
         return email;
     }
 
-    public void setEmail(String email) {
+    private void setEmail(String email) {
         this.email = email;
     }
 
@@ -280,7 +167,7 @@ public class User {
         return birthDate;
     }
 
-    public void setBirthDate(LocalDate birthDate) {
+    private void setBirthDate(LocalDate birthDate) {
         this.birthDate = birthDate;
     }
 
@@ -288,7 +175,7 @@ public class User {
         return phoneNumber;
     }
 
-    public void setPhoneNumber(String phoneNumber) {
+    private void setPhoneNumber(String phoneNumber) {
         this.phoneNumber = phoneNumber;
     }
 
@@ -296,7 +183,7 @@ public class User {
         return profilePicture;
     }
 
-    public void setProfilePicture(byte[] profilePicture) {
+    private void setProfilePicture(byte[] profilePicture) {
         this.profilePicture = profilePicture;
     }
 
@@ -364,8 +251,13 @@ public class User {
         return verificationCode;
     }
 
-    public void setVerificationCode(String verificationCode) {
+    private void setVerificationCode(String verificationCode) {
         this.verificationCode = verificationCode;
+    }
+
+    public void establishVerificationCode() {
+        Random random = new Random();
+        this.verificationCode = String.valueOf((RANDOM_INIT + random.nextInt(RANDOM_BOUND)));
     }
 
     @OneToOne(mappedBy = "user", optional = false, fetch = FetchType.LAZY)
@@ -373,7 +265,7 @@ public class User {
         return userSettings;
     }
 
-    public void setUserSettings(UserSettings userSettings) {
+    private void setUserSettings(UserSettings userSettings) {
         this.userSettings = userSettings;
     }
 
@@ -382,7 +274,7 @@ public class User {
         return userPoints;
     }
 
-    public void setUserPoints(UserPoints userPoints) {
+    private void setUserPoints(UserPoints userPoints) {
         this.userPoints = userPoints;
     }
 
@@ -391,7 +283,7 @@ public class User {
         return userPenalty;
     }
 
-    public void setUserPenalty(UserPenalty userPenalty) {
+    private void setUserPenalty(UserPenalty userPenalty) {
         this.userPenalty = userPenalty;
     }
 

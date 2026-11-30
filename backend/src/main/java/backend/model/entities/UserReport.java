@@ -16,26 +16,20 @@ public class UserReport {
     private User user;
     private User userReported;
 
-    public UserReport() {
+    protected UserReport() {
     }
 
-    public UserReport(Long id, Reason reason, String explanation, Boolean resolved, LocalDateTime date, User user, User userReported) {
-        this.id = id;
-        this.reason = reason;
-        this.explanation = explanation;
-        this.resolved = resolved;
-        this.date = date;
-        this.user = user;
-        this.userReported = userReported;
+    public static UserReport createNew(Reason reason, String explanation, User user, User userReported) {
+        return new UserReport(reason, explanation, user, userReported);
     }
 
-    public UserReport(Reason reason, String explanation, Boolean resolved, LocalDateTime date, User user, User userReported) {
+    private UserReport(Reason reason, String explanation, User user, User userReported) {
         this.reason = reason;
         this.explanation = explanation;
-        this.resolved = resolved;
-        this.date = date;
         this.user = user;
         this.userReported = userReported;
+        this.resolved = false;
+        this.date = LocalDateTime.now();
     }
 
     @Id
@@ -44,7 +38,7 @@ public class UserReport {
         return id;
     }
 
-    public void setId(Long id) {
+    private void setId(Long id) {
         this.id = id;
     }
 
@@ -52,7 +46,7 @@ public class UserReport {
         return reason;
     }
 
-    public void setReason(Reason reason) {
+    private void setReason(Reason reason) {
         this.reason = reason;
     }
 
@@ -60,7 +54,7 @@ public class UserReport {
         return explanation;
     }
 
-    public void setExplanation(String explanation) {
+    private void setExplanation(String explanation) {
         this.explanation = explanation;
     }
 
@@ -80,7 +74,7 @@ public class UserReport {
         return date;
     }
 
-    public void setDate(LocalDateTime date) {
+    private void setDate(LocalDateTime date) {
         this.date = date;
     }
 
@@ -90,7 +84,7 @@ public class UserReport {
         return user;
     }
 
-    public void setUser(User user) {
+    private void setUser(User user) {
         this.user = user;
     }
 
@@ -100,7 +94,7 @@ public class UserReport {
         return userReported;
     }
 
-    public void setUserReported(User userReported) {
+    private void setUserReported(User userReported) {
         this.userReported = userReported;
     }
 }

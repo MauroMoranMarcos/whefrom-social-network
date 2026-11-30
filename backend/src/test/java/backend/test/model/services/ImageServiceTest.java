@@ -67,8 +67,8 @@ public class ImageServiceTest {
     byte[] imgFile = new byte[] {0x12, 0x34, 0x56, 0x78};
 
     private User createUser(String userName) {
-        return new User(userName, "password", "name", "surname", "about", "email@email.com",
-                LocalDate.now().minusYears(19), "111-111-111", profilePicture, User.RoleType.NORMAL_USER);
+        return User.createNew(userName, "password", "name", "surname", "about", "email@email.com",
+                LocalDate.now().minusYears(19), "111-111-111", profilePicture, User.RoleType.NORMAL_USER, "");
     }
 
     private Image imageExample(String title, String description, String location, byte[] imgFile, Long userId) {
@@ -966,7 +966,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("user2");
         userService.signUp(user2);
         User user3 = createUser("user3");
@@ -1022,7 +1022,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("user2");
         userService.signUp(user2);
 
@@ -1041,7 +1041,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("user2");
         userService.signUp(user2);
 
@@ -1088,7 +1088,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("user2");
         userService.signUp(user2);
 
@@ -1119,7 +1119,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("user2");
         userService.signUp(user2);
 
@@ -1208,7 +1208,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         assertThrows(PermissionException.class, () ->
                 imageService.findImagesByUserId(user1.getId(), 0L, 0, 3));
@@ -1221,7 +1221,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("user2");
         userService.signUp(user2);
 
@@ -1475,7 +1475,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         assertThrows(PermissionException.class, () ->
                 imageService.findImagesLikedByUser(user1.getId(), 0L, false, 0, 3));
@@ -1489,7 +1489,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("user2");
         userService.signUp(user2);
 
@@ -1647,7 +1647,7 @@ public class ImageServiceTest {
         imageService.likeImage(user1.getId(), image1.getId());
         imageService.likeImage(user3.getId(), image1.getId());
 
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         assertThrows(PermissionException.class, () ->
                 imageService.findUsersThatLikedImage(image1.getId(), user2.getId(), false, 0, 0));
@@ -1661,7 +1661,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("user2");
         userDao.save(user2);
         User user3 = createUser("user3");
@@ -1795,7 +1795,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userDao.save(user2);
@@ -1815,7 +1815,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userDao.save(user2);
@@ -2069,7 +2069,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -2095,7 +2095,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -2268,7 +2268,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -2294,7 +2294,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -2445,7 +2445,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -2474,7 +2474,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -2556,7 +2556,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -2576,7 +2576,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -2656,7 +2656,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -2678,7 +2678,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -2794,7 +2794,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -2820,7 +2820,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -3077,7 +3077,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -3095,7 +3095,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -3237,7 +3237,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -3264,7 +3264,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -3364,7 +3364,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -3390,7 +3390,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);

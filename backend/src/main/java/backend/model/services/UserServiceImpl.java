@@ -21,9 +21,6 @@ import java.time.LocalDate;
 @Transactional
 public class UserServiceImpl implements UserService {
 
-    private final int RANDOM_INIT = 100000;
-    private final int RANDOM_BOUND = 900000;
-
     private final String SENDER_EMAIL = "tfgwhefrom@gmail.com";
 
     private final Long MINIMUM_AGE = 16L;
@@ -78,22 +75,12 @@ public class UserServiceImpl implements UserService {
             throw new InvalidBirthDateException();
         }
 
-        UserSettings userSettings = new UserSettings(user);
-
-        UserPoints userPoints = new UserPoints(0L, LocalDateTime.now(), false, user);
-
-        UserPenalty userPenalty = new UserPenalty(LocalDate.now().minusYears(1), LocalDate.now().minusYears(1), user);
-
-        user.setPassword(passwordEncoder.encode(user.getPassword()));
-
-        user.setUserSettings(userSettings);
-        user.setUserPoints(userPoints);
-        user.setUserPenalty(userPenalty);
+        user.initNormalUser(user, passwordEncoder.encode(user.getPassword()));
 
         userDao.save(user);
-        userSettingsDao.save(userSettings);
-        userPointsDao.save(userPoints);
-        userPenaltyDao.save(userPenalty);
+        userSettingsDao.save(user.getUserSettings());
+        userPointsDao.save(user.getUserPoints());
+        userPenaltyDao.save(user.getUserPenalty());
 
     }
 
@@ -113,9 +100,9 @@ public class UserServiceImpl implements UserService {
 
         if (user.get().getUserPenalty().getBlockedUntil().isAfter(LocalDate.now())) {
             throw new BlockedException();
-        } else {
-            user.get().unblock();
         }
+
+        user.get().unblock();
 
         return user.get();
 
@@ -143,15 +130,13 @@ public class UserServiceImpl implements UserService {
     @Override
     public void addProfilePicture(Long userId, byte[] image) throws InstanceNotFoundException {
 
-        if (!userDao.existsById(userId)) {
+        Optional<User> user = userDao.findById(userId);
+
+        if (!user.isPresent()) {
             throw new InstanceNotFoundException("User id", userId);
         }
 
-        Optional<User> user = userDao.findById(userId);
-
-        if (user.isPresent()) {
-            user.get().setProfilePicture(image);
-        }
+        user.get().updateUser(image);
 
     }
 
@@ -161,11 +146,7 @@ public class UserServiceImpl implements UserService {
 
         User user = permissionChecker.checkUser(id);
 
-        user.setName(firstName);
-        user.setSurname(lastName);
-        user.setEmail(email);
-        user.setPhoneNumber(phoneNumber);
-        user.setAbout(about);
+        user.updateUser(firstName, lastName, email, phoneNumber, about);
 
         return user;
 
@@ -179,9 +160,9 @@ public class UserServiceImpl implements UserService {
 
         if (!passwordEncoder.matches(oldPassword, user.getPassword())) {
             throw new IncorrectPasswordException();
-        } else {
-            user.setPassword(passwordEncoder.encode(newPassword));
         }
+
+        user.changePassword(passwordEncoder.encode(newPassword));
 
     }
 
@@ -201,26 +182,28 @@ public class UserServiceImpl implements UserService {
             throw new PermissionException();
         }
 
-        user.setPassword(passwordEncoder.encode(newPassword));
-
-        user.setVerificationCode("");
+        user.restorePassword(passwordEncoder.encode(newPassword));
 
     }
 
     @Override
     public void sendVerificationCode(String email) throws EmailNotFoundException, IOException {
 
-        Optional<User> user = userDao.findByEmail(email);
+        Optional<User> userOpt = userDao.findByEmail(email);
 
-        Random random = new Random();
-
-        String verificationCode = String.valueOf((RANDOM_INIT + random.nextInt(RANDOM_BOUND)));
-        
-        if (!user.isPresent()) {
+        if (!userOpt.isPresent()) {
             throw new EmailNotFoundException();
         }
 
-        user.get().setVerificationCode(verificationCode);
+        User user = userOpt.get();
+
+        user.establishVerificationCode();
+
+        sendVerificationCodeEmail(email, user);
+
+    }
+
+    private void sendVerificationCodeEmail(String email, User user) throws IOException {
 
         inputStream = new FileInputStream("src/main/resources/messages_en.properties");
         properties.load(inputStream);
@@ -233,7 +216,7 @@ public class UserServiceImpl implements UserService {
 
         mailMessage.setFrom(SENDER_EMAIL);
         mailMessage.setTo(email);
-        mailMessage.setText(mailBody + "\n\n" + verificationCode);
+        mailMessage.setText(mailBody + "\n\n" + user.getVerificationCode());
         mailMessage.setSubject(mailSubject);
 
         mailSender.send(mailMessage);
@@ -291,8 +274,7 @@ public class UserServiceImpl implements UserService {
 
         UserSettings userSettings = userSettingsOpt.get();
 
-        userSettings.setPrivacyPublic(privacyPublic);
-        userSettings.setNotifyMe(notifyMe);
+        userSettings.updateUserSettings(privacyPublic, notifyMe);
 
         return userSettings;
 
@@ -322,16 +304,16 @@ public class UserServiceImpl implements UserService {
             throw new UserAlreadyFollowedException();
         }
 
-        Follow follow = new Follow(LocalDateTime.now(), user, userFollowed);
+        Follow follow = Follow.createNew(user, userFollowed);
 
         followDao.save(follow);
 
         UserPoints userPoints = userFollowed.getUserPoints();
 
-        userPoints.setPoints(userPoints.getPoints() + NUM_POINTS_PER_FOLLOW);
+        userPoints.addPoints(NUM_POINTS_PER_FOLLOW);
 
-        PointsRegister pointsRegister = new PointsRegister(NUM_POINTS_PER_FOLLOW, LocalDateTime.now(), userFollowed,
-                follow, null, null, null);
+        PointsRegister pointsRegister = PointsRegister.createNewFollowPointsRegister(
+                NUM_POINTS_PER_FOLLOW, userFollowed, follow);
 
         pointsRegisterDao.save(pointsRegister);
 
@@ -360,7 +342,7 @@ public class UserServiceImpl implements UserService {
 
         UserPoints userPoints = userUnFollowed.getUserPoints();
 
-        userPoints.setPoints(userPoints.getPoints() - NUM_POINTS_PER_FOLLOW);
+        userPoints.reducePoints(NUM_POINTS_PER_FOLLOW);
 
         return !followDao.existsById(follow.getId());
 
@@ -370,38 +352,7 @@ public class UserServiceImpl implements UserService {
     public Block<User> findUserFollowers(Long userId, Long userLoggedId, Boolean dateDesc, int page, int size)
             throws InstanceNotFoundException, PermissionException {
 
-        User user = permissionChecker.checkUser(userId);
-
-        UserSettings userSettings = permissionChecker.checkUserSettings(userId);
-
-        User userLogged = new User();
-
-        if (userLoggedId != 0) {
-            userLogged = permissionChecker.checkUser(userLoggedId);
-        }
-
-        if (userLoggedId != 0 && userLogged.getRole().equals(User.RoleType.ADMIN_USER)) {
-            Slice<User> slice = followDao.findFollowersByUserId(userId, dateDesc, page, size);
-
-            return new Block<>(slice.getContent(), slice.hasNext());
-        }
-
-        if (userLoggedId == 0 && !userSettings.getPrivacyPublic()) {
-
-            throw new PermissionException();
-
-        } else if (userLoggedId == 0) {
-
-            Slice<User> slice = followDao.findFollowersByUserId(userId, dateDesc, page, size);
-
-            return new Block<>(slice.getContent(), slice.hasNext());
-
-        }
-
-        if (!userSettings.getPrivacyPublic() && !isUserFollowingUser(userLoggedId, user.getId())
-                && !user.equals(userLogged)) {
-            throw new PermissionException();
-        }
+        checkCanViewFollowLists(userId, userLoggedId);
 
         Slice<User> slice = followDao.findFollowersByUserId(userId, dateDesc, page, size);
 
@@ -413,43 +364,40 @@ public class UserServiceImpl implements UserService {
     public Block<User> findUserFollowed(Long userId, Long userLoggedId, Boolean dateDesc, int page, int size)
             throws InstanceNotFoundException, PermissionException {
 
-        User user = permissionChecker.checkUser(userId);
-
-        UserSettings userSettings = permissionChecker.checkUserSettings(userId);
-
-        User userLogged = new User();
-
-        if (userLoggedId != 0) {
-            userLogged = permissionChecker.checkUser(userLoggedId);
-        }
-
-        if (userLoggedId != 0 && userLogged.getRole().equals(User.RoleType.ADMIN_USER)) {
-            Slice<User> slice = followDao.findFollowsByUserId(userId, dateDesc, page, size);
-
-            return new Block<>(slice.getContent(), slice.hasNext());
-        }
-
-        if (userLoggedId == 0 && !userSettings.getPrivacyPublic()) {
-
-            throw new PermissionException();
-
-        } else if (userLoggedId == 0) {
-
-            Slice<User> slice = followDao.findFollowsByUserId(userId, dateDesc, page, size);
-
-            return new Block<>(slice.getContent(), slice.hasNext());
-
-        }
-
-        if (!userSettings.getPrivacyPublic() && !isUserFollowingUser(userLoggedId, user.getId())
-                && !user.equals(userLogged)) {
-            throw new PermissionException();
-        }
+        checkCanViewFollowLists(userId, userLoggedId);
 
         Slice<User> slice = followDao.findFollowsByUserId(userId, dateDesc, page, size);
 
         return new Block<>(slice.getContent(), slice.hasNext());
 
+    }
+
+    private void checkCanViewFollowLists(Long userId, Long userLoggedId)
+            throws InstanceNotFoundException, PermissionException {
+
+        User user = permissionChecker.checkUser(userId);
+        UserSettings userSettings = permissionChecker.checkUserSettings(userId);
+
+        if (userLoggedId == 0) {
+            if (!userSettings.getPrivacyPublic()) {
+                throw new PermissionException();
+            }
+            return;
+        }
+
+        User userLogged = permissionChecker.checkUser(userLoggedId);
+
+        if (userLogged.getRole().equals(User.RoleType.ADMIN_USER)) {
+            return;
+        }
+
+        if (userSettings.getPrivacyPublic() || user.equals(userLogged)) {
+            return;
+        }
+
+        if (!isUserFollowingUser(userLoggedId, userId)) {
+            throw new PermissionException();
+        }
     }
 
     @Override
@@ -506,7 +454,7 @@ public class UserServiceImpl implements UserService {
             throw new PermissionException();
         }
 
-        FollowRequest followRequest = new FollowRequest(user, userRequested);
+        FollowRequest followRequest = FollowRequest.createNew(user, userRequested);
 
         followRequestDao.save(followRequest);
 
@@ -625,36 +573,7 @@ public class UserServiceImpl implements UserService {
             throw new ReportAlreadyGivenException();
         }
 
-        UserReport userReport = new UserReport(
-                null, explanation, false, LocalDateTime.now(), user, userReported);
-
-        if (Objects.equals(reason, "IDENTITY_FRAUD")) {
-            userReport.setReason(UserReport.Reason.IDENTITY_FRAUD);
-        }
-
-        if (Objects.equals(reason, "UNDER_16")) {
-            userReport.setReason(UserReport.Reason.UNDER_16);
-        }
-
-        if (Objects.equals(reason, "SPAM")) {
-            userReport.setReason(UserReport.Reason.SPAM);
-        }
-
-        if (Objects.equals(reason, "NAKED_OR_SEXUAL_ACTIVITY")) {
-            userReport.setReason(UserReport.Reason.NAKED_OR_SEXUAL_ACTIVITY);
-        }
-
-        if (Objects.equals(reason, "VIOLENCE")) {
-            userReport.setReason(UserReport.Reason.VIOLENCE);
-        }
-
-        if (Objects.equals(reason, "BULLYING")) {
-            userReport.setReason(UserReport.Reason.BULLYING);
-        }
-
-        if (Objects.equals(reason, "FRAUD")) {
-            userReport.setReason(UserReport.Reason.FRAUD);
-        }
+        UserReport userReport = UserReport.createNew(UserReport.Reason.valueOf(reason), explanation, user, userReported);
 
         userReportDao.save(userReport);
 
@@ -669,7 +588,7 @@ public class UserServiceImpl implements UserService {
 
         UserSettings userSettings = user.getUserSettings();
 
-        userSettings.setShowUplRewardHelp(false);
+        userSettings.dontShowAgainUplRewardHelp();
 
         return userSettings;
 
@@ -682,7 +601,7 @@ public class UserServiceImpl implements UserService {
 
         UserSettings userSettings = user.getUserSettings();
 
-        userSettings.setShowUplImageHelp(false);
+        userSettings.dontShowAgainUplImageHelp();
 
         return userSettings;
 

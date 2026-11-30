@@ -14,29 +14,18 @@ public class UserPoints {
     private Boolean publishedToday;
     private User user;
 
-    public UserPoints() {
+    protected UserPoints() {
     }
 
-    public UserPoints(Long id, Long points, LocalDateTime publicationTime, Boolean publishedToday, User user) {
-        this.id = id;
-        this.points = points;
-        this.publicationTime = publicationTime;
-        this.publishedToday = publishedToday;
+    public static UserPoints createNew(User user) {
+        return new UserPoints(user);
+    }
+
+    private UserPoints(User user) {
         this.user = user;
-    }
-
-    public UserPoints(Long points, LocalDateTime publicationTime, Boolean publishedToday, User user) {
-        this.points = points;
-        this.publicationTime = publicationTime;
-        this.publishedToday = publishedToday;
-        this.user = user;
-    }
-
-    public UserPoints(Long id, Long points, LocalDateTime publicationTime, Boolean publishedToday) {
-        this.id = id;
-        this.points = points;
-        this.publicationTime = publicationTime;
-        this.publishedToday = publishedToday;
+        this.points = 0L;
+        this.publicationTime = LocalDateTime.now();
+        this.publishedToday = false;
     }
 
     @Id
@@ -45,7 +34,7 @@ public class UserPoints {
         return id;
     }
 
-    public void setId(Long id) {
+    private void setId(Long id) {
         this.id = id;
     }
 
@@ -53,8 +42,16 @@ public class UserPoints {
         return points;
     }
 
-    public void setPoints(Long points) {
+    private void setPoints(Long points) {
         this.points = points;
+    }
+
+    public void addPoints(Long points) {
+        this.points += points;
+    }
+
+    public void reducePoints(Long points) {
+        this.points -= points;
     }
 
     public LocalDateTime getPublicationTime() {
@@ -103,7 +100,7 @@ public class UserPoints {
         return user;
     }
 
-    public void setUser(User user) {
+    private void setUser(User user) {
         this.user = user;
     }
 }
