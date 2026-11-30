@@ -1014,7 +1014,7 @@ public class UserServiceTest {
         User user2 = createUser("userName2");
         userService.signUp(user2);
 
-        Follow follow = new Follow(LocalDateTime.now(), user2, user1);
+        Follow follow = Follow.createNew(user2, user1);
         followDao.save(follow);
 
         assertThrows(UserAlreadyFollowedException.class, () ->
