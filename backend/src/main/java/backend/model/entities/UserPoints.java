@@ -14,7 +14,7 @@ public class UserPoints {
     private Boolean publishedToday;
     private User user;
 
-    public UserPoints() {
+    protected UserPoints() {
     }
 
     public static UserPoints createNew(User user) {
@@ -34,7 +34,7 @@ public class UserPoints {
         return id;
     }
 
-    public void setId(Long id) {
+    private void setId(Long id) {
         this.id = id;
     }
 
@@ -42,8 +42,16 @@ public class UserPoints {
         return points;
     }
 
-    public void setPoints(Long points) {
+    private void setPoints(Long points) {
         this.points = points;
+    }
+
+    public void addPoints(Long points) {
+        this.points += points;
+    }
+
+    public void reducePoints(Long points) {
+        this.points -= points;
     }
 
     public LocalDateTime getPublicationTime() {
@@ -92,7 +100,7 @@ public class UserPoints {
         return user;
     }
 
-    public void setUser(User user) {
+    private void setUser(User user) {
         this.user = user;
     }
 }
