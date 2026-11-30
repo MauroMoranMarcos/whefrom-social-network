@@ -306,8 +306,8 @@ public class UserServiceImpl implements UserService {
 
         userPoints.setPoints(userPoints.getPoints() + NUM_POINTS_PER_FOLLOW);
 
-        PointsRegister pointsRegister = new PointsRegister(NUM_POINTS_PER_FOLLOW, LocalDateTime.now(), userFollowed,
-                follow, null, null, null);
+        PointsRegister pointsRegister = PointsRegister.createNewFollowPointsRegister(
+                NUM_POINTS_PER_FOLLOW, userFollowed, follow);
 
         pointsRegisterDao.save(pointsRegister);
 

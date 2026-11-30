@@ -498,8 +498,8 @@ public class ImageServiceImpl implements ImageService {
 
         userPoints.setPoints(userPoints.getPoints() + NUM_POINTS_PER_IMG_LIKE);
 
-        PointsRegister pointsRegister = new PointsRegister(NUM_POINTS_PER_IMG_LIKE, LocalDateTime.now(), userLiked,
-                null, imageLike, null, null);
+        PointsRegister pointsRegister = PointsRegister.createNewImageLikePointsRegister(
+                NUM_POINTS_PER_IMG_LIKE, userLiked, imageLike);
 
         pointsRegisterDao.save(pointsRegister);
 
@@ -705,8 +705,8 @@ public class ImageServiceImpl implements ImageService {
 
         userPoints.setPoints(userPoints.getPoints() + NUM_POINTS_PER_COMMENT);
 
-        PointsRegister pointsRegister = new PointsRegister(NUM_POINTS_PER_COMMENT, LocalDateTime.now(), userCommented,
-                null, null, null, comment);
+        PointsRegister pointsRegister = PointsRegister.createNewCommentPointsRegister(
+                NUM_POINTS_PER_COMMENT, userCommented, comment);
 
         pointsRegisterDao.save(pointsRegister);
 
@@ -786,8 +786,8 @@ public class ImageServiceImpl implements ImageService {
 
         userPoints.setPoints(userPoints.getPoints() + NUM_POINTS_PER_COMMENT);
 
-        PointsRegister pointsRegister = new PointsRegister(NUM_POINTS_PER_COMMENT, LocalDateTime.now(), userCommented,
-                null, null, null, answer);
+        PointsRegister pointsRegister = PointsRegister.createNewCommentPointsRegister(
+                NUM_POINTS_PER_COMMENT, userCommented, answer);
 
         pointsRegisterDao.save(pointsRegister);
 
@@ -999,8 +999,8 @@ public class ImageServiceImpl implements ImageService {
 
         userPoints.setPoints(userPoints.getPoints() + NUM_POINTS_PER_TAG_LIKE);
 
-        PointsRegister pointsRegister = new PointsRegister(NUM_POINTS_PER_TAG_LIKE, LocalDateTime.now(), userLiked,
-                null, null, tagLike, null);
+        PointsRegister pointsRegister = PointsRegister.createNewTagLikePointsRegister(
+                NUM_POINTS_PER_TAG_LIKE, userLiked, tagLike);
 
         pointsRegisterDao.save(pointsRegister);
 
