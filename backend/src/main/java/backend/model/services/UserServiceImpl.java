@@ -352,34 +352,7 @@ public class UserServiceImpl implements UserService {
     public Block<User> findUserFollowers(Long userId, Long userLoggedId, Boolean dateDesc, int page, int size)
             throws InstanceNotFoundException, PermissionException {
 
-        User user = permissionChecker.checkUser(userId);
-
-        UserSettings userSettings = permissionChecker.checkUserSettings(userId);
-
-        User userLogged = userLoggedId != 0 ? permissionChecker.checkUser(userLoggedId) : null;
-
-        if (userLoggedId != 0 && userLogged.getRole().equals(User.RoleType.ADMIN_USER)) {
-            Slice<User> slice = followDao.findFollowersByUserId(userId, dateDesc, page, size);
-
-            return new Block<>(slice.getContent(), slice.hasNext());
-        }
-
-        if (userLoggedId == 0 && !userSettings.getPrivacyPublic()) {
-
-            throw new PermissionException();
-
-        } else if (userLoggedId == 0) {
-
-            Slice<User> slice = followDao.findFollowersByUserId(userId, dateDesc, page, size);
-
-            return new Block<>(slice.getContent(), slice.hasNext());
-
-        }
-
-        if (!userSettings.getPrivacyPublic() && !isUserFollowingUser(userLoggedId, user.getId())
-                && !user.equals(userLogged)) {
-            throw new PermissionException();
-        }
+        checkCanViewFollowLists(userId, userLoggedId);
 
         Slice<User> slice = followDao.findFollowersByUserId(userId, dateDesc, page, size);
 
@@ -391,39 +364,40 @@ public class UserServiceImpl implements UserService {
     public Block<User> findUserFollowed(Long userId, Long userLoggedId, Boolean dateDesc, int page, int size)
             throws InstanceNotFoundException, PermissionException {
 
-        User user = permissionChecker.checkUser(userId);
-
-        UserSettings userSettings = permissionChecker.checkUserSettings(userId);
-
-        User userLogged = userLoggedId != 0 ? permissionChecker.checkUser(userLoggedId) : null;
-
-        if (userLoggedId != 0 && userLogged.getRole().equals(User.RoleType.ADMIN_USER)) {
-            Slice<User> slice = followDao.findFollowsByUserId(userId, dateDesc, page, size);
-
-            return new Block<>(slice.getContent(), slice.hasNext());
-        }
-
-        if (userLoggedId == 0 && !userSettings.getPrivacyPublic()) {
-
-            throw new PermissionException();
-
-        } else if (userLoggedId == 0) {
-
-            Slice<User> slice = followDao.findFollowsByUserId(userId, dateDesc, page, size);
-
-            return new Block<>(slice.getContent(), slice.hasNext());
-
-        }
-
-        if (!userSettings.getPrivacyPublic() && !isUserFollowingUser(userLoggedId, user.getId())
-                && !user.equals(userLogged)) {
-            throw new PermissionException();
-        }
+        checkCanViewFollowLists(userId, userLoggedId);
 
         Slice<User> slice = followDao.findFollowsByUserId(userId, dateDesc, page, size);
 
         return new Block<>(slice.getContent(), slice.hasNext());
 
+    }
+
+    private void checkCanViewFollowLists(Long userId, Long userLoggedId)
+            throws InstanceNotFoundException, PermissionException {
+
+        User user = permissionChecker.checkUser(userId);
+        UserSettings userSettings = permissionChecker.checkUserSettings(userId);
+
+        if (userLoggedId == 0) {
+            if (!userSettings.getPrivacyPublic()) {
+                throw new PermissionException();
+            }
+            return;
+        }
+
+        User userLogged = permissionChecker.checkUser(userLoggedId);
+
+        if (userLogged.getRole().equals(User.RoleType.ADMIN_USER)) {
+            return;
+        }
+
+        if (userSettings.getPrivacyPublic() || user.equals(userLogged)) {
+            return;
+        }
+
+        if (!isUserFollowingUser(userLoggedId, userId)) {
+            throw new PermissionException();
+        }
     }
 
     @Override
