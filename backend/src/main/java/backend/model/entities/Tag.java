@@ -14,11 +14,14 @@ public class Tag {
     private Image image;
     private User brand;
 
-    public Tag() {
+    protected Tag() {
     }
 
-    public Tag(Long id, String name, String link, int coordinateX, int coordinateY, Category category, Image image, User brand) {
-        this.id = id;
+    public static Tag createNew(String name, String link, int coordinateX, int coordinateY, Category category, Image image, User brand) {
+        return new Tag(name, link,  coordinateX, coordinateY, category, image, brand);
+    }
+
+    private Tag(String name, String link, int coordinateX, int coordinateY, Category category, Image image, User brand) {
         this.name = name;
         this.link = link;
         this.coordinateX = coordinateX;
@@ -26,42 +29,6 @@ public class Tag {
         this.category = category;
         this.image = image;
         this.brand = brand;
-    }
-
-    public Tag(String name, String link,  int coordinateX, int coordinateY, Category category, Image image) {
-        this.name = name;
-        this.link = link;
-        this.coordinateX = coordinateX;
-        this.coordinateY = coordinateY;
-        this.category = category;
-        this.image = image;
-    }
-
-    public Tag(String name, String link, int coordinateX, int coordinateY, Category category, Image image, User brand) {
-        this.name = name;
-        this.link = link;
-        this.coordinateX = coordinateX;
-        this.coordinateY = coordinateY;
-        this.category = category;
-        this.image = image;
-        this.brand = brand;
-    }
-
-    public Tag(String name, int coordinateX, int coordinateY, Category category, Image image, User brand) {
-        this.name = name;
-        this.coordinateX = coordinateX;
-        this.coordinateY = coordinateY;
-        this.category = category;
-        this.image = image;
-        this.brand = brand;
-    }
-
-    public Tag(String name, int coordinateX, int coordinateY, Category category, Image image) {
-        this.name = name;
-        this.coordinateX = coordinateX;
-        this.coordinateY = coordinateY;
-        this.category = category;
-        this.image = image;
     }
 
     @Id
@@ -70,7 +37,7 @@ public class Tag {
         return id;
     }
 
-    public void setId(Long id) {
+    private void setId(Long id) {
         this.id = id;
     }
 
@@ -78,7 +45,7 @@ public class Tag {
         return name;
     }
 
-    public void setName(String name) {
+    private void setName(String name) {
         this.name = name;
     }
 
@@ -86,7 +53,7 @@ public class Tag {
         return link;
     }
 
-    public void setLink(String link) {
+    private void setLink(String link) {
         this.link = link;
     }
 
@@ -94,7 +61,7 @@ public class Tag {
         return coordinateX;
     }
 
-    public void setCoordinateX(int coordinateX) {
+    private void setCoordinateX(int coordinateX) {
         this.coordinateX = coordinateX;
     }
 
@@ -102,7 +69,7 @@ public class Tag {
         return coordinateY;
     }
 
-    public void setCoordinateY(int coordinateY) {
+    private void setCoordinateY(int coordinateY) {
         this.coordinateY = coordinateY;
     }
 
@@ -112,7 +79,7 @@ public class Tag {
         return category;
     }
 
-    public void setCategory(Category category) {
+    private void setCategory(Category category) {
         this.category = category;
     }
 
@@ -122,7 +89,7 @@ public class Tag {
         return image;
     }
 
-    public void setImage(Image image) {
+    private void setImage(Image image) {
         this.image = image;
     }
 
@@ -132,7 +99,15 @@ public class Tag {
         return brand;
     }
 
-    public void setBrand(User brand) {
+    private void setBrand(User brand) {
         this.brand = brand;
     }
+
+    public void updateTag(String name, String link, Category category, User brand) {
+        this.name = name;
+        this.link = link;
+        this.category = category;
+        this.brand = brand;
+    }
+
 }
