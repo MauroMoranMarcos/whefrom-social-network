@@ -241,21 +241,7 @@ public class ImageServiceImpl implements ImageService {
             throw new InvalidLinkException();
         }
 
-        Tag tag;
-
-        if (brandId != 0) {
-            if (link != null) {
-                tag = new Tag(name, link, coordinateX, coordinateY, categoryOpt.get(), imageOpt.get(), brand);
-            } else {
-                tag = new Tag(name, coordinateX, coordinateY, categoryOpt.get(), imageOpt.get(), brand);
-            }
-        } else {
-            if (link != null) {
-                tag = new Tag(name, link, coordinateX, coordinateY, categoryOpt.get(), imageOpt.get());
-            } else {
-                tag = new Tag(name, coordinateX, coordinateY, categoryOpt.get(), imageOpt.get());
-            }
-        }
+        Tag tag = Tag.createNew(name, link, coordinateX, coordinateY, categoryOpt.get(), imageOpt.get(), brand);
 
         tagDao.save(tag);
 
@@ -293,17 +279,7 @@ public class ImageServiceImpl implements ImageService {
             throw new PermissionException();
         }
 
-        tag.setName(name);
-        tag.setLink(link);
-        tag.setCategory(categoryOpt.get());
-
-        if (brandId != 0) {
-            tag.setBrand(brand);
-        }
-
-        if (brandId == 0 && tag.getBrand() != null) {
-            tag.setBrand(null);
-        }
+        tag.updateTag(name, link, categoryOpt.get(), brand);
 
         return tag;
 
