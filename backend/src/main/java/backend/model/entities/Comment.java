@@ -14,42 +14,25 @@ public class Comment {
     private Long numAnswers;
     private Comment commentAnswered;
 
-    public Comment() {
+    protected Comment() {
     }
 
-    public Comment(Long id, String text, LocalDateTime date, User user, Image image, Long numAnswers,
-                   Comment commentAnswered) {
-        this.id = id;
+    public static Comment createNew(String text, User user, Image image) {
+        return new Comment(text, user, image, null);
+    }
+
+    public static Comment createNewAnswer(String text, User user, Image image, Comment commentAnswered) {
+        commentAnswered.addOneAnswer();
+        return new Comment(text, user, image, commentAnswered);
+    }
+
+    private Comment(String text, User user, Image image, Comment commentAnswered) {
         this.text = text;
-        this.date = date;
         this.user = user;
         this.image = image;
-        this.numAnswers = numAnswers;
         this.commentAnswered = commentAnswered;
-    }
-
-    public Comment(String text, LocalDateTime date, User user, Image image, Long numAnswers, Comment commentAnswered) {
-        this.text = text;
-        this.date = date;
-        this.user = user;
-        this.image = image;
-        this.numAnswers = numAnswers;
-        this.commentAnswered = commentAnswered;
-    }
-
-    public Comment(String text, LocalDateTime date, User user, Image image, Long numAnswers) {
-        this.text = text;
-        this.date = date;
-        this.user = user;
-        this.image = image;
-        this.numAnswers = numAnswers;
-    }
-
-    public Comment(String text, LocalDateTime date, User user, Image image) {
-        this.text = text;
-        this.date = date;
-        this.user = user;
-        this.image = image;
+        this.numAnswers = 0L;
+        this.date = LocalDateTime.now();
     }
 
     @Id
@@ -58,7 +41,7 @@ public class Comment {
         return id;
     }
 
-    public void setId(Long id) {
+    private void setId(Long id) {
         this.id = id;
     }
 
@@ -66,7 +49,7 @@ public class Comment {
         return text;
     }
 
-    public void setText(String text) {
+    private void setText(String text) {
         this.text = text;
     }
 
@@ -74,7 +57,7 @@ public class Comment {
         return date;
     }
 
-    public void setDate(LocalDateTime date) {
+    private void setDate(LocalDateTime date) {
         this.date = date;
     }
 
@@ -84,7 +67,7 @@ public class Comment {
         return user;
     }
 
-    public void setUser(User user) {
+    private void setUser(User user) {
         this.user = user;
     }
 
@@ -94,7 +77,7 @@ public class Comment {
         return image;
     }
 
-    public void setImage(Image image) {
+    private void setImage(Image image) {
         this.image = image;
     }
 
@@ -102,8 +85,16 @@ public class Comment {
         return numAnswers;
     }
 
-    public void setNumAnswers(Long numAnswers) {
+    private void setNumAnswers(Long numAnswers) {
         this.numAnswers = numAnswers;
+    }
+
+    private void addOneAnswer() {
+        this.numAnswers++;
+    }
+
+    public void restOneAnswer() {
+        this.numAnswers--;
     }
 
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
@@ -112,7 +103,8 @@ public class Comment {
         return commentAnswered;
     }
 
-    public void setCommentAnswered(Comment commentAnswered) {
+    private void setCommentAnswered(Comment commentAnswered) {
         this.commentAnswered = commentAnswered;
     }
+
 }
