@@ -15,38 +15,20 @@ public class Image {
     private Boolean hidden;
     private User user;
 
-    public Image() {
+    protected Image() {
     }
 
-    public Image(Long id, String title, String description, String location, byte[] imgFile, LocalDateTime date, Boolean hidden, User user) {
-        this.id = id;
+    public static Image createNew(String title, String description, String location, byte[] imgFile, User user) {
+        return new Image(title, description, location, imgFile, user);
+    }
+
+    private Image(String title, String description, String location, byte[] imgFile, User user) {
         this.title = title;
         this.description = description;
         this.location = location;
         this.imgFile = imgFile;
-        this.date = date;
-        this.hidden = hidden;
         this.user = user;
-    }
-
-    public Image(Long id, String title, String description, String location, byte[] imgFile, LocalDateTime date, User user) {
-        this.id = id;
-        this.title = title;
-        this.description = description;
-        this.location = location;
-        this.imgFile = imgFile;
-        this.date = date;
-        this.user = user;
-        this.hidden = false;
-    }
-
-    public Image(String title, String description, String location, byte[] imgFile, LocalDateTime date, User user) {
-        this.title = title;
-        this.description = description;
-        this.location = location;
-        this.imgFile = imgFile;
-        this.date = date;
-        this.user = user;
+        this.date = LocalDateTime.now();
         this.hidden = false;
     }
 
@@ -56,7 +38,7 @@ public class Image {
         return id;
     }
 
-    public void setId(Long id) {
+    private void setId(Long id) {
         this.id = id;
     }
 
@@ -64,7 +46,7 @@ public class Image {
         return title;
     }
 
-    public void setTitle(String title) {
+    private void setTitle(String title) {
         this.title = title;
     }
 
@@ -72,7 +54,7 @@ public class Image {
         return description;
     }
 
-    public void setDescription(String description) {
+    private void setDescription(String description) {
         this.description = description;
     }
 
@@ -80,7 +62,13 @@ public class Image {
         return location;
     }
 
-    public void setLocation(String location) {
+    private void setLocation(String location) {
+        this.location = location;
+    }
+
+    public void updateImage(String title, String description, String location) {
+        this.title = title;
+        this.description = description;
         this.location = location;
     }
 
@@ -88,7 +76,7 @@ public class Image {
         return imgFile;
     }
 
-    public void setImgFile(byte[] imgFile) {
+    private void setImgFile(byte[] imgFile) {
         this.imgFile = imgFile;
     }
 
@@ -96,7 +84,7 @@ public class Image {
         return date;
     }
 
-    public void setDate(LocalDateTime date) {
+    private void setDate(LocalDateTime date) {
         this.date = date;
     }
 
@@ -104,8 +92,16 @@ public class Image {
         return hidden;
     }
 
-    public void setHidden(Boolean hidden) {
+    private void setHidden(Boolean hidden) {
         this.hidden = hidden;
+    }
+
+    public void hide() {
+        this.hidden = true;
+    }
+
+    public void show() {
+        this.hidden = false;
     }
 
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
@@ -114,7 +110,7 @@ public class Image {
         return user;
     }
 
-    public void setUser(User user) {
+    private void setUser(User user) {
         this.user = user;
     }
 }
