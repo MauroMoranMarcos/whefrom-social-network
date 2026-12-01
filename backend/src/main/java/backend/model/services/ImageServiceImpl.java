@@ -962,7 +962,7 @@ public class ImageServiceImpl implements ImageService {
             throw new TagAlreadyLikedException();
         }
 
-        TagLike tagLike = new TagLike(LocalDateTime.now(), user, tag.get());
+        TagLike tagLike = TagLike.createNew(user, tag.get());
 
         tagLikeDao.save(tagLike);
 
