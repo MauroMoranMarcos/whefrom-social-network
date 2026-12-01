@@ -11,20 +11,17 @@ public class ImageLike {
     private User user;
     private Image image;
 
-    public ImageLike() {
+    protected ImageLike() {
     }
 
-    public ImageLike(Long id, LocalDateTime date, User user, Image image) {
-        this.id = id;
-        this.date = date;
-        this.user = user;
-        this.image = image;
+    public static ImageLike createNew(User user, Image image) {
+        return new ImageLike(user, image);
     }
 
-    public ImageLike(LocalDateTime date, User user, Image image) {
-        this.date = date;
+    private ImageLike(User user, Image image) {
         this.user = user;
         this.image = image;
+        this.date = LocalDateTime.now();
     }
 
     @Id
@@ -33,7 +30,7 @@ public class ImageLike {
         return id;
     }
 
-    public void setId(Long id) {
+    private void setId(Long id) {
         this.id = id;
     }
 
@@ -41,7 +38,7 @@ public class ImageLike {
         return date;
     }
 
-    public void setDate(LocalDateTime date) {
+    private void setDate(LocalDateTime date) {
         this.date = date;
     }
 
@@ -51,7 +48,7 @@ public class ImageLike {
         return user;
     }
 
-    public void setUser(User user) {
+    private void setUser(User user) {
         this.user = user;
     }
 
@@ -61,7 +58,7 @@ public class ImageLike {
         return image;
     }
 
-    public void setImage(Image image) {
+    private void setImage(Image image) {
         this.image = image;
     }
 }
