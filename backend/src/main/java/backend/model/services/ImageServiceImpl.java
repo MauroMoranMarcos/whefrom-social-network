@@ -108,8 +108,7 @@ public class ImageServiceImpl implements ImageService {
             userPoints.addPoints(NUM_POINTS_PUBLICATION_HALF_HOUR);
         }
 
-        Image image = new Image(title, description, location, imgFile, LocalDateTime.now(), userOpt.get());
-        image.setHidden(false);
+        Image image = Image.createNew(title, description, location, imgFile, userOpt.get());
 
         imageDao.save(image);
         userPoints.publishedToday();
@@ -129,9 +128,7 @@ public class ImageServiceImpl implements ImageService {
             throw new PermissionException();
         }
 
-        image.setTitle(title);
-        image.setDescription(description);
-        image.setLocation(location);
+        image.updateImage(title, description, location);
 
         return image;
 
@@ -170,7 +167,7 @@ public class ImageServiceImpl implements ImageService {
             throw new ImageAlreadyHiddenException();
         }
 
-        image.setHidden(true);
+        image.hide();
 
         return image.getHidden();
 
@@ -192,7 +189,7 @@ public class ImageServiceImpl implements ImageService {
             throw new ImageNotHiddenException();
         }
 
-        image.setHidden(false);
+        image.show();
 
         return image.getHidden();
 
