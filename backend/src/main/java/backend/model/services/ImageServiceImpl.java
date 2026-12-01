@@ -463,7 +463,7 @@ public class ImageServiceImpl implements ImageService {
             throw new PermissionException();
         }
 
-        ImageLike imageLike = new ImageLike(LocalDateTime.now(), user, image.get());
+        ImageLike imageLike = ImageLike.createNew(user, image.get());
 
         imageLikeDao.save(imageLike);
 
