@@ -11,20 +11,17 @@ public class TagLike {
     private User user;
     private Tag tag;
 
-    public TagLike() {
+    protected TagLike() {
     }
 
-    public TagLike(Long id, LocalDateTime date, User user, Tag tag) {
-        this.id = id;
-        this.date = date;
-        this.user = user;
-        this.tag = tag;
+    public static TagLike createNew(User user, Tag tag) {
+        return new TagLike(user, tag);
     }
 
-    public TagLike(LocalDateTime date, User user, Tag tag) {
-        this.date = date;
+    private TagLike(User user, Tag tag) {
         this.user = user;
         this.tag = tag;
+        this.date = LocalDateTime.now();
     }
 
     @Id
@@ -33,7 +30,7 @@ public class TagLike {
         return id;
     }
 
-    public void setId(Long id) {
+    private void setId(Long id) {
         this.id = id;
     }
 
@@ -41,7 +38,7 @@ public class TagLike {
         return date;
     }
 
-    public void setDate(LocalDateTime date) {
+    private void setDate(LocalDateTime date) {
         this.date = date;
     }
 
@@ -51,7 +48,7 @@ public class TagLike {
         return user;
     }
 
-    public void setUser(User user) {
+    private void setUser(User user) {
         this.user = user;
     }
 
@@ -61,7 +58,7 @@ public class TagLike {
         return tag;
     }
 
-    public void setTag(Tag tag) {
+    private void setTag(Tag tag) {
         this.tag = tag;
     }
     
