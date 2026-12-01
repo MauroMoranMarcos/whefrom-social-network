@@ -670,7 +670,7 @@ public class ImageServiceImpl implements ImageService {
             throw new EmptyCommentException();
         }
 
-        Comment comment = new Comment(text, LocalDateTime.now(), user, image, 0L);
+        Comment comment = Comment.createNew(text, user, image);
 
         commentDao.save(comment);
 
@@ -705,7 +705,7 @@ public class ImageServiceImpl implements ImageService {
         Comment commentAnswered = comment.get().getCommentAnswered();
 
         if (commentAnswered != null) {
-            commentAnswered.setNumAnswers(commentAnswered.getNumAnswers() - 1);
+            commentAnswered.restOneAnswer();
         }
 
         Image imageCommented = comment.get().getImage();
@@ -749,11 +749,9 @@ public class ImageServiceImpl implements ImageService {
             throw new EmptyCommentException();
         }
 
-        Comment answer = new Comment(text, LocalDateTime.now(), user, image, 0L, comment.get());
+        Comment answer = Comment.createNewAnswer(text, user, image, comment.get());
 
         commentDao.save(answer);
-
-        comment.get().setNumAnswers(comment.get().getNumAnswers() + 1);
 
         UserPoints userPoints = userCommented.getUserPoints();
 
