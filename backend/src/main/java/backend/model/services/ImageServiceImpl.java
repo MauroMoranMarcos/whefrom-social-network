@@ -1285,7 +1285,7 @@ public class ImageServiceImpl implements ImageService {
             throw new PermissionException();
         }
 
-        ImageSeenInFeed imageSeenInFeed = new ImageSeenInFeed(user, image);
+        ImageSeenInFeed imageSeenInFeed = ImageSeenInFeed.createNew(user, image);
 
         imageSeenInFeedDao.save(imageSeenInFeed);
 
