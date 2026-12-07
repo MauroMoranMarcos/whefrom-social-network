@@ -342,30 +342,10 @@ public class ImageServiceImpl implements ImageService {
             throw new InstanceNotFoundException("project.entities.image", id);
         }
 
-        User userLogged = userLoggedId != 0 ? permissionChecker.checkUser(userLoggedId) : null;
+        checkCanViewUserContent(image.get().getUser(),  userLoggedId);
 
-        if (userLoggedId != 0 && userLogged.getRole().equals(User.RoleType.ADMIN_USER)) {
-            return image.get();
-        }
-
-        if (image.get().getHidden() && !userLoggedId.equals(image.get().getUser().getId())) {
+        if (isImageHidden(userLoggedId, image.get())) {
             throw new HiddenImageException();
-        }
-
-        if (userLoggedId == 0 && !image.get().getUser().getUserSettings().getPrivacyPublic()) {
-
-            throw new PermissionException();
-
-        } else if (userLoggedId == 0) {
-
-            return image.get();
-
-        }
-
-        if (!image.get().getUser().getUserSettings().getPrivacyPublic()
-                && !userService.isUserFollowingUser(userLoggedId, image.get().getUser().getId())
-                && !image.get().getUser().getId().equals(userLogged.getId())) {
-            throw new PermissionException();
         }
 
         return image.get();
@@ -382,34 +362,18 @@ public class ImageServiceImpl implements ImageService {
             throw new InstanceNotFoundException("project.entities.image", id);
         }
 
-        User userLogged = userLoggedId != 0 ? permissionChecker.checkUser(userLoggedId) : null;
+        checkCanViewUserContent(image.get().getUser(),  userLoggedId);
 
-        if (userLoggedId != 0 && userLogged.getRole().equals(User.RoleType.ADMIN_USER)) {
-            return tagDao.findByImageId(id);
-        }
-
-        if (image.get().getHidden() && !userLoggedId.equals(image.get().getUser().getId())) {
+        if (isImageHidden(userLoggedId, image.get())) {
             throw new HiddenImageException();
-        }
-
-        if (userLoggedId == 0 && !image.get().getUser().getUserSettings().getPrivacyPublic()) {
-
-            throw new PermissionException();
-
-        } else if (userLoggedId == 0) {
-
-            return tagDao.findByImageId(id);
-
-        }
-
-        if (!image.get().getUser().getUserSettings().getPrivacyPublic()
-                && !userService.isUserFollowingUser(userLoggedId, image.get().getUser().getId())
-                && !image.get().getUser().getId().equals(userLogged.getId())) {
-            throw new PermissionException();
         }
 
         return tagDao.findByImageId(id);
         
+    }
+
+    private static boolean isImageHidden(Long userLoggedId, Image image) {
+        return image.getHidden() && !userLoggedId.equals(image.getUser().getId());
     }
 
     @Override
@@ -420,33 +384,37 @@ public class ImageServiceImpl implements ImageService {
 
         User userLogged = userLoggedId != 0 ? permissionChecker.checkUser(userLoggedId) : null;
 
-        if (userLoggedId != 0 && userLogged.getRole().equals(User.RoleType.ADMIN_USER)) {
-            Slice<Image> slice = imageDao.findByUserId(userId, user.equals(userLogged), page, size);
-
-            return new Block<>(slice.getContent(), slice.hasNext());
-        }
-
-        if (userLoggedId == 0 && !user.getUserSettings().getPrivacyPublic()) {
-
-            throw new PermissionException();
-
-        } else if (userLoggedId == 0) {
-
-            Slice<Image> slice = imageDao.findByUserId(userId, false, page, size);
-
-            return new Block<>(slice.getContent(), slice.hasNext());
-
-        }
-
-        if (!user.getUserSettings().getPrivacyPublic() && !userService.isUserFollowingUser(userLoggedId, user.getId())
-                && !user.equals(userLogged)) {
-            throw new PermissionException();
-        }
+        checkCanViewUserContent(user, userLoggedId);
 
         Slice<Image> slice = imageDao.findByUserId(userId, user.equals(userLogged), page, size);
 
         return new Block<>(slice.getContent(), slice.hasNext());
 
+    }
+
+    private void checkCanViewUserContent(User user, Long userLoggedId)
+            throws InstanceNotFoundException, PermissionException {
+
+        if (userLoggedId == 0) {
+            if (!user.getUserSettings().getPrivacyPublic()) {
+                throw new PermissionException();
+            }
+            return;
+        }
+
+        User userLogged = permissionChecker.checkUser(userLoggedId);
+
+        if (userLogged.getRole().equals(User.RoleType.ADMIN_USER)) {
+            return;
+        }
+
+        if (user.equals(userLogged) || user.getUserSettings().getPrivacyPublic()) {
+            return;
+        }
+
+        if (!userService.isUserFollowingUser(userLoggedId, user.getId())) {
+            throw new PermissionException();
+        }
     }
 
     @Override
