@@ -1305,36 +1305,7 @@ public class ImageServiceImpl implements ImageService {
             throw new ReportAlreadyGivenException();
         }
 
-        ImageReport imageReport = new ImageReport(
-                null, explanation, false, LocalDateTime.now(), user, imageReported);
-
-        if (Objects.equals(reason, "IDENTITY_FRAUD")) {
-            imageReport.setReason(UserReport.Reason.IDENTITY_FRAUD);
-        }
-
-        if (Objects.equals(reason, "UNDER_16")) {
-            imageReport.setReason(UserReport.Reason.UNDER_16);
-        }
-
-        if (Objects.equals(reason, "SPAM")) {
-            imageReport.setReason(UserReport.Reason.SPAM);
-        }
-
-        if (Objects.equals(reason, "NAKED_OR_SEXUAL_ACTIVITY")) {
-            imageReport.setReason(UserReport.Reason.NAKED_OR_SEXUAL_ACTIVITY);
-        }
-
-        if (Objects.equals(reason, "VIOLENCE")) {
-            imageReport.setReason(UserReport.Reason.VIOLENCE);
-        }
-
-        if (Objects.equals(reason, "BULLYING")) {
-            imageReport.setReason(UserReport.Reason.BULLYING);
-        }
-
-        if (Objects.equals(reason, "FRAUD")) {
-            imageReport.setReason(UserReport.Reason.FRAUD);
-        }
+        ImageReport imageReport = ImageReport.createNew(UserReport.Reason.valueOf(reason), explanation, user, imageReported);
 
         imageReportDao.save(imageReport);
 
