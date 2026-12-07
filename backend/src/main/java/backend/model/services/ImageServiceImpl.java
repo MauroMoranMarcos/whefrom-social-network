@@ -342,11 +342,11 @@ public class ImageServiceImpl implements ImageService {
             throw new InstanceNotFoundException("project.entities.image", id);
         }
 
-        checkCanViewUserContent(image.get().getUser(),  userLoggedId);
-
         if (isImageHidden(userLoggedId, image.get())) {
             throw new HiddenImageException();
         }
+
+        checkCanViewUserContent(image.get().getUser(), userLoggedId);
 
         return image.get();
         
@@ -362,11 +362,11 @@ public class ImageServiceImpl implements ImageService {
             throw new InstanceNotFoundException("project.entities.image", id);
         }
 
-        checkCanViewUserContent(image.get().getUser(),  userLoggedId);
-
         if (isImageHidden(userLoggedId, image.get())) {
             throw new HiddenImageException();
         }
+
+        checkCanViewUserContent(image.get().getUser(), userLoggedId);
 
         return tagDao.findByImageId(id);
         
