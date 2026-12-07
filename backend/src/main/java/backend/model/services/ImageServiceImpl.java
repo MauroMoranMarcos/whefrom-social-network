@@ -439,8 +439,7 @@ public class ImageServiceImpl implements ImageService {
 
         User userLiked = image.get().getUser();
 
-        if (!userLiked.getUserSettings().getPrivacyPublic() && !userService.isUserFollowingUser(userId, userLiked.getId())
-                && !user.equals(userLiked)) {
+        if (userLikedHasPrivacyPrivateAndIsNotFollowing(userId, userLiked, user)) {
             throw new PermissionException();
         }
 
@@ -452,6 +451,11 @@ public class ImageServiceImpl implements ImageService {
 
         return imageLike.getId();
 
+    }
+
+    private boolean userLikedHasPrivacyPrivateAndIsNotFollowing(Long userId, User userLiked, User user) throws InstanceNotFoundException {
+        return !userLiked.getUserSettings().getPrivacyPublic() && !userService.isUserFollowingUser(userId, userLiked.getId())
+                && !user.equals(userLiked);
     }
 
     @Override
@@ -476,8 +480,7 @@ public class ImageServiceImpl implements ImageService {
 
         User userLiked = image.get().getUser();
 
-        if (!userLiked.getUserSettings().getPrivacyPublic() && !userService.isUserFollowingUser(userId, userLiked.getId())
-                && !user.equals(userLiked)) {
+        if (userLikedHasPrivacyPrivateAndIsNotFollowing(userId, userLiked, user)) {
             throw new PermissionException();
         }
 
@@ -909,8 +912,7 @@ public class ImageServiceImpl implements ImageService {
 
         User userLiked = tag.get().getImage().getUser();
 
-        if (!userLiked.getUserSettings().getPrivacyPublic() &&
-                !userService.isUserFollowingUser(userId, userLiked.getId()) && !user.equals(userLiked)) {
+        if (userLikedHasPrivacyPrivateAndIsNotFollowing(userId, userLiked, user)) {
             throw new PermissionException();
         }
 
@@ -942,8 +944,7 @@ public class ImageServiceImpl implements ImageService {
 
         User userLikeDeleted = tag.get().getImage().getUser();
 
-        if (!userLikeDeleted.getUserSettings().getPrivacyPublic() &&
-                !userService.isUserFollowingUser(userId, userLikeDeleted.getId())  && !user.equals(userLikeDeleted)) {
+        if (userLikedHasPrivacyPrivateAndIsNotFollowing(userId, userLikeDeleted, user)) {
             throw new PermissionException();
         }
 
