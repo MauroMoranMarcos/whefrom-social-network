@@ -94,7 +94,7 @@ public class ImageServiceImpl implements ImageService {
             throw new PermissionException();
         }
 
-        addPointsToUser(userPoints);
+        addPointsToUserAfterUploadingImage(userPoints);
 
         Image image = Image.createNew(title, description, location, imgFile, user);
 
@@ -104,7 +104,7 @@ public class ImageServiceImpl implements ImageService {
         return image;
     }
 
-    private void addPointsToUser(UserPoints userPoints) {
+    private void addPointsToUserAfterUploadingImage(UserPoints userPoints) {
 
         LocalDateTime halfHour = userPoints.getPublicationTime().plusMinutes(30);
         LocalDateTime oneHour = userPoints.getPublicationTime().plusMinutes(60);
@@ -448,14 +448,7 @@ public class ImageServiceImpl implements ImageService {
 
         imageLikeDao.save(imageLike);
 
-        UserPoints userPoints = userLiked.getUserPoints();
-
-        userPoints.addPoints(NUM_POINTS_PER_IMG_LIKE);
-
-        PointsRegister pointsRegister = PointsRegister.createNewImageLikePointsRegister(
-                NUM_POINTS_PER_IMG_LIKE, userLiked, imageLike);
-
-        pointsRegisterDao.save(pointsRegister);
+        addPointsToUserFromAction(userLiked, NUM_POINTS_PER_IMG_LIKE, imageLike);
 
         return imageLike.getId();
 
@@ -492,9 +485,7 @@ public class ImageServiceImpl implements ImageService {
 
         imageLikeDao.delete(imageLike);
 
-        UserPoints userPoints = userLiked.getUserPoints();
-
-        userPoints.reducePoints(NUM_POINTS_PER_IMG_LIKE);
+        reducePointsToUserFromAction(userLiked.getUserPoints(), NUM_POINTS_PER_IMG_LIKE);
 
         return !imageLikeDao.existsById(imageLike.getId());
 
@@ -655,14 +646,7 @@ public class ImageServiceImpl implements ImageService {
 
         commentDao.save(comment);
 
-        UserPoints userPoints = userCommented.getUserPoints();
-
-        userPoints.addPoints(NUM_POINTS_PER_COMMENT);
-
-        PointsRegister pointsRegister = PointsRegister.createNewCommentPointsRegister(
-                NUM_POINTS_PER_COMMENT, userCommented, comment);
-
-        pointsRegisterDao.save(pointsRegister);
+        addPointsToUserFromAction(userCommented, NUM_POINTS_PER_COMMENT, comment);
 
         return comment.getId();
 
@@ -695,9 +679,7 @@ public class ImageServiceImpl implements ImageService {
 
         commentDao.delete(comment.get());
 
-        UserPoints userPoints = userCommentDeleted.getUserPoints();
-
-        userPoints.reducePoints(NUM_POINTS_PER_COMMENT);
+        reducePointsToUserFromAction(userCommentDeleted.getUserPoints(), NUM_POINTS_PER_COMMENT);
 
         return !commentDao.existsById(commentId);
 
@@ -734,14 +716,7 @@ public class ImageServiceImpl implements ImageService {
 
         commentDao.save(answer);
 
-        UserPoints userPoints = userCommented.getUserPoints();
-
-        userPoints.addPoints(NUM_POINTS_PER_COMMENT);
-
-        PointsRegister pointsRegister = PointsRegister.createNewCommentPointsRegister(
-                NUM_POINTS_PER_COMMENT, userCommented, answer);
-
-        pointsRegisterDao.save(pointsRegister);
+        addPointsToUserFromAction(userCommented, NUM_POINTS_PER_COMMENT, answer);
 
         return answer.getId();
 
@@ -947,14 +922,7 @@ public class ImageServiceImpl implements ImageService {
 
         tagLikeDao.save(tagLike);
 
-        UserPoints userPoints = userLiked.getUserPoints();
-
-        userPoints.addPoints(NUM_POINTS_PER_TAG_LIKE);
-
-        PointsRegister pointsRegister = PointsRegister.createNewTagLikePointsRegister(
-                NUM_POINTS_PER_TAG_LIKE, userLiked, tagLike);
-
-        pointsRegisterDao.save(pointsRegister);
+        addPointsToUserFromAction(userLiked, NUM_POINTS_PER_TAG_LIKE, tagLike);
 
         return tagLike.getId();
 
@@ -987,11 +955,48 @@ public class ImageServiceImpl implements ImageService {
 
         tagLikeDao.delete(tagLike);
 
-        UserPoints userPoints = userLikeDeleted.getUserPoints();
-
-        userPoints.reducePoints(NUM_POINTS_PER_TAG_LIKE);
+        reducePointsToUserFromAction(userLikeDeleted.getUserPoints(), NUM_POINTS_PER_TAG_LIKE);
 
         return !tagLikeDao.existsById(tagLike.getId());
+
+    }
+
+    private void addPointsToUserFromAction(User userLiked, Long points, ImageLike imageLike) {
+
+        userLiked.getUserPoints().addPoints(points);
+
+        PointsRegister pointsRegister = PointsRegister.createNewImageLikePointsRegister(
+                points, userLiked, imageLike);
+
+        pointsRegisterDao.save(pointsRegister);
+
+    }
+
+    private void addPointsToUserFromAction(User userCommented, Long points, Comment comment) {
+
+        userCommented.getUserPoints().addPoints(points);
+
+        PointsRegister pointsRegister = PointsRegister.createNewCommentPointsRegister(
+                points, userCommented, comment);
+
+        pointsRegisterDao.save(pointsRegister);
+
+    }
+
+    private void addPointsToUserFromAction(User userLiked, Long points, TagLike tagLike) {
+
+        userLiked.getUserPoints().addPoints(points);
+
+        PointsRegister pointsRegister = PointsRegister.createNewTagLikePointsRegister(
+                points, userLiked, tagLike);
+
+        pointsRegisterDao.save(pointsRegister);
+
+    }
+
+    private void reducePointsToUserFromAction(UserPoints userPoints, Long points) {
+
+        userPoints.reducePoints(points);
 
     }
 
