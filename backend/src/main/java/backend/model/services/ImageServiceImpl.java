@@ -37,9 +37,6 @@ public class ImageServiceImpl implements ImageService {
     private UserDao userDao;
 
     @Autowired
-    private UserSettingsDao userSettingsDao;
-
-    @Autowired
     private PointsRegisterDao pointsRegisterDao;
 
     @Autowired
@@ -81,21 +78,33 @@ public class ImageServiceImpl implements ImageService {
 
         if (userOpt.get().getUserPenalty().getSilencedUntil().isAfter(LocalDate.now())) {
             throw new SilencedException();
-        } else {
-            userOpt.get().unsilence();
         }
 
-        UserPoints userPoints = userOpt.get().getUserPoints();
+        User user = userOpt.get();
 
-        if (userOpt.get().getRole().equals(User.RoleType.NORMAL_USER) && (userPoints.getPublishedToday() ||
-                userPoints.getPublicationTime().isAfter(LocalDateTime.now()))) {
+        user.unsilence();
+
+        UserPoints userPoints = user.getUserPoints();
+
+        if (normalUserHaveAlreadyPublished(user.getRole(), userPoints)) {
             throw new PermissionException();
         }
 
-        if (userOpt.get().getRole().equals(User.RoleType.BRAND_USER) && !userOpt.get().getVerified() &&
-                (userPoints.getPublishedToday() || userPoints.getPublicationTime().isAfter(LocalDateTime.now()))) {
+        if (brandUserHaveAlreadyPublishedOrNotVerified(user.getRole(), user.getVerified(), userPoints)) {
             throw new PermissionException();
         }
+
+        addPointsToUser(userPoints);
+
+        Image image = Image.createNew(title, description, location, imgFile, user);
+
+        imageDao.save(image);
+        userPoints.publishedToday();
+
+        return image;
+    }
+
+    private void addPointsToUser(UserPoints userPoints) {
 
         LocalDateTime halfHour = userPoints.getPublicationTime().plusMinutes(30);
         LocalDateTime oneHour = userPoints.getPublicationTime().plusMinutes(60);
@@ -108,12 +117,16 @@ public class ImageServiceImpl implements ImageService {
             userPoints.addPoints(NUM_POINTS_PUBLICATION_HALF_HOUR);
         }
 
-        Image image = Image.createNew(title, description, location, imgFile, userOpt.get());
+    }
 
-        imageDao.save(image);
-        userPoints.publishedToday();
+    private boolean normalUserHaveAlreadyPublished(User.RoleType role, UserPoints userPoints) {
+        return role.equals(User.RoleType.NORMAL_USER) && (userPoints.getPublishedToday() ||
+                userPoints.getPublicationTime().isAfter(LocalDateTime.now()));
+    }
 
-        return image;
+    private boolean brandUserHaveAlreadyPublishedOrNotVerified(User.RoleType role, boolean verified, UserPoints userPoints) {
+        return role.equals(User.RoleType.BRAND_USER) && !verified &&
+                (userPoints.getPublishedToday() || userPoints.getPublicationTime().isAfter(LocalDateTime.now()));
     }
 
     @Override
