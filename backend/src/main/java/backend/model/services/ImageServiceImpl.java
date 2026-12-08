@@ -941,32 +941,10 @@ public class ImageServiceImpl implements ImageService {
 
         User userLogged = userLoggedId != 0 ? permissionChecker.checkUser(userLoggedId) : null;
 
-        if (userLoggedId == 0 && !user.getUserSettings().getPrivacyPublic()) {
+        if (userInteractedHasPrivacyPrivateAndIsNotFollowing(user, userLogged)) {
 
             throw new PermissionException();
 
-        } else if (userLoggedId == 0) {
-
-            Slice<Tag> slice = tagLikeDao.findTagsLikedByUser(userId, dateDesc, page, size);
-
-            List<Tag> tags = slice.getContent();
-            List<Tag> tagsFiltered = new ArrayList<>();
-
-            for (Tag tag : tags) {
-                if (tag.getImage().getUser().getUserSettings().getPrivacyPublic()) {
-                    tagsFiltered.add(tag);
-                }
-            }
-
-            Slice<Tag> sliceModified = new SliceImpl<>(tagsFiltered, PageRequest.of(page, size), slice.hasNext());
-
-            return new Block<>(sliceModified.getContent(), sliceModified.hasNext());
-
-        }
-
-        if (!user.getUserSettings().getPrivacyPublic() && !userLogged.getRole().equals(User.RoleType.ADMIN_USER) &&
-                !userService.isUserFollowingUser(userLoggedId, userId) && !user.equals(userLogged)) {
-            throw new PermissionException();
         }
 
         Slice<Tag> slice = tagLikeDao.findTagsLikedByUser(userId, dateDesc, page, size);
@@ -974,19 +952,47 @@ public class ImageServiceImpl implements ImageService {
         List<Tag> tags = slice.getContent();
         List<Tag> tagsFiltered = new ArrayList<>();
 
-        for (Tag tag : tags) {
-            if (userLogged.getRole().equals(User.RoleType.ADMIN_USER) ||
-                    tag.getImage().getUser().getUserSettings().getPrivacyPublic() ||
-                    userService.isUserFollowingUser(userLoggedId, tag.getImage().getUser().getId()) ||
-                    userLogged.equals(tag.getImage().getUser())) {
-                tagsFiltered.add(tag);
-            }
+        if (userLoggedId == 0) {
+
+            filterTagsLikedByUserForUnloggedUser(tags, tagsFiltered);
+
+        }
+
+        if (userLoggedId != 0) {
+
+            filterTagsLikedByUserForLoggedUser(userLoggedId, tags, userLogged, tagsFiltered);
+
         }
 
         Slice<Tag> sliceModified = new SliceImpl<>(tagsFiltered, PageRequest.of(page, size), slice.hasNext());
 
         return new Block<>(sliceModified.getContent(), sliceModified.hasNext());
 
+    }
+
+    private static void filterTagsLikedByUserForUnloggedUser(List<Tag> tags, List<Tag> tagsFiltered) {
+        for (Tag tag : tags) {
+            if (tag.getImage().getUser().getUserSettings().getPrivacyPublic()) {
+                tagsFiltered.add(tag);
+            }
+        }
+    }
+
+    private void filterTagsLikedByUserForLoggedUser(Long userLoggedId, List<Tag> tags, User userLogged, List<Tag> tagsFiltered) throws InstanceNotFoundException {
+        if (userLogged.getRole().equals(User.RoleType.ADMIN_USER)) {
+
+            tagsFiltered.addAll(tags);
+            return;
+
+        }
+
+        for (Tag tag : tags) {
+            if (tag.getImage().getUser().getUserSettings().getPrivacyPublic() ||
+                    userService.isUserFollowingUser(userLoggedId, tag.getImage().getUser().getId()) ||
+                    userLogged.equals(tag.getImage().getUser())) {
+                tagsFiltered.add(tag);
+            }
+        }
     }
 
     @Override
