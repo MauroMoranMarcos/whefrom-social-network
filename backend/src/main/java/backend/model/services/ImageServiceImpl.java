@@ -710,10 +710,7 @@ public class ImageServiceImpl implements ImageService {
 
         User userCommented = image.getUser();
 
-        UserSettings userSettings = userCommented.getUserSettings();
-
-        if (!userSettings.getPrivacyPublic() && !userService.isUserFollowingUser(userId, userCommented.getId())
-                && !user.equals(userCommented)) {
+        if (userInteractedHasPrivacyPrivateAndIsNotFollowing(userCommented, user)) {
             throw new PermissionException();
         }
 
