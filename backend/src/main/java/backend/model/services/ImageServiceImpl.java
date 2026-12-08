@@ -1030,25 +1030,10 @@ public class ImageServiceImpl implements ImageService {
             throw new InstanceNotFoundException("project.entities.tag", tagId);
         }
 
-        if (userLoggedId != 0 && userLogged.getRole().equals(User.RoleType.ADMIN_USER)) {
-            return tagLikeDao.countByTag(tag.get());
-        }
-
-        User user = tag.get().getImage().getUser();
-
-        if (userLoggedId == 0 && !user.getUserSettings().getPrivacyPublic()) {
+        if (userInteractedHasPrivacyPrivateAndIsNotFollowing(tag.get().getImage().getUser(), userLogged)) {
 
             throw new PermissionException();
 
-        } else if (userLoggedId == 0) {
-
-            return tagLikeDao.countByTag(tag.get());
-
-        }
-
-        if (!user.getUserSettings().getPrivacyPublic() && !userService.isUserFollowingUser(
-                userLoggedId, user.getId()) && !user.getId().equals(userLogged.getId())) {
-            throw new PermissionException();
         }
 
         return tagLikeDao.countByTag(tag.get());
