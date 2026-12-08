@@ -454,6 +454,10 @@ public class ImageServiceImpl implements ImageService {
     }
 
     private boolean userInteractedHasPrivacyPrivateAndIsNotFollowing(User userInteracted, User userLogged) throws InstanceNotFoundException {
+        if (userLogged == null) {
+            return !userInteracted.getUserSettings().getPrivacyPublic();
+        }
+
         return !userInteracted.getUserSettings().getPrivacyPublic() && !userService.isUserFollowingUser(userLogged.getId(), userInteracted.getId())
                 && !userLogged.getRole().equals(User.RoleType.ADMIN_USER) && !userLogged.equals(userInteracted);
     }
@@ -592,28 +596,16 @@ public class ImageServiceImpl implements ImageService {
 
         User userLogged = userLoggedId != 0 ? permissionChecker.checkUser(userLoggedId) : null;
 
-        if (userLoggedId != 0 && userLogged.getRole().equals(User.RoleType.ADMIN_USER)) {
-            Slice<User> slice = imageLikeDao.findUsersThatLikedImage(imageId, dateDesc, page, size);
-
-            return new Block<>(slice.getContent(), slice.hasNext());
-        }
-
         if (userLoggedId == 0 && !image.get().getUser().getUserSettings().getPrivacyPublic()) {
 
             throw new PermissionException();
 
-        } else if (userLoggedId == 0) {
-
-            Slice<User> slice = imageLikeDao.findUsersThatLikedImage(imageId, dateDesc, page, size);
-
-            return new Block<>(slice.getContent(), slice.hasNext());
-
         }
 
-        if (!image.get().getUser().getUserSettings().getPrivacyPublic() && !userService.isUserFollowingUser(
-                userLoggedId, image.get().getUser().getId())
-                && !image.get().getUser().getId().equals(userLogged.getId())) {
+        if (userInteractedHasPrivacyPrivateAndIsNotFollowing(image.get().getUser(), userLogged)) {
+
             throw new PermissionException();
+
         }
 
         Slice<User> slice = imageLikeDao.findUsersThatLikedImage(imageId, dateDesc, page, size);
