@@ -792,27 +792,10 @@ public class ImageServiceImpl implements ImageService {
 
         Image image = permissionChecker.checkImage(imageId);
 
-        if (userLoggedId != 0 && userLogged.getRole().equals(User.RoleType.ADMIN_USER)) {
-            return commentDao.countByImage(image);
-        }
-
-        User user = image.getUser();
-
-        UserSettings userSettings = user.getUserSettings();
-
-        if (userLoggedId == 0 && !userSettings.getPrivacyPublic()) {
+        if (userInteractedHasPrivacyPrivateAndIsNotFollowing(image.getUser(), userLogged)) {
 
             throw new PermissionException();
 
-        } else if (userLoggedId == 0) {
-
-            return commentDao.countByImage(image);
-
-        }
-
-        if (!userSettings.getPrivacyPublic() && !userService.isUserFollowingUser(userLoggedId, user.getId())
-                && !user.equals(userLogged)) {
-            throw new PermissionException();
         }
 
         return commentDao.countByImage(image);
@@ -828,30 +811,15 @@ public class ImageServiceImpl implements ImageService {
         Optional<Comment> comment = commentDao.findById(commentId);
 
         if (!comment.isPresent()) {
+
             throw new InstanceNotFoundException("project.entities.comment", commentId);
+
         }
 
-        if (userLoggedId != 0 && userLogged.getRole().equals(User.RoleType.ADMIN_USER)) {
-            return commentDao.countByCommentAnswered(comment.get());
-        }
-
-        User user = comment.get().getImage().getUser();
-
-        UserSettings userSettings = user.getUserSettings();
-
-        if (userLoggedId == 0 && !userSettings.getPrivacyPublic()) {
+        if (userInteractedHasPrivacyPrivateAndIsNotFollowing(comment.get().getImage().getUser(), userLogged)) {
 
             throw new PermissionException();
 
-        } else if (userLoggedId == 0) {
-
-            return commentDao.countByCommentAnswered(comment.get());
-
-        }
-
-        if (!userSettings.getPrivacyPublic() && !userService.isUserFollowingUser(userLoggedId, user.getId())
-                && !user.equals(userLogged)) {
-            throw new PermissionException();
         }
 
         return commentDao.countByCommentAnswered(comment.get());
