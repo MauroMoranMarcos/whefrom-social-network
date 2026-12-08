@@ -736,36 +736,16 @@ public class ImageServiceImpl implements ImageService {
 
         Image image = permissionChecker.checkImage(imageId);
 
-        if (userLoggedId != 0 && userLogged.getRole().equals(User.RoleType.ADMIN_USER)) {
-            Slice<Comment> slice = commentDao.findCommentsByImage(imageId, page, size);
-
-            return new Block<>(slice.getContent(), slice.hasNext());
-        }
-
         if (image.getHidden() && !userLogged.equals(image.getUser())) {
+
             throw new HiddenImageException();
-        }
-
-        User user = image.getUser();
-
-        UserSettings userSettings = user.getUserSettings();
-
-
-        if (userLoggedId == 0 && !userSettings.getPrivacyPublic()) {
-
-            throw new PermissionException();
-
-        } else if (userLoggedId == 0) {
-
-            Slice<Comment> slice = commentDao.findCommentsByImage(imageId, page, size);
-
-            return new Block<>(slice.getContent(), slice.hasNext());
 
         }
 
-        if (!userSettings.getPrivacyPublic() && !userService.isUserFollowingUser(userLoggedId, user.getId())
-                && !user.equals(userLogged)) {
+        if (userInteractedHasPrivacyPrivateAndIsNotFollowing(image.getUser(), userLogged)) {
+
             throw new PermissionException();
+
         }
 
         Slice<Comment> slice = commentDao.findCommentsByImage(imageId, page, size);
@@ -786,35 +766,16 @@ public class ImageServiceImpl implements ImageService {
             throw new InstanceNotFoundException("project.entities.comment", commentId);
         }
 
-        if (userLoggedId != 0 && userLogged.getRole().equals(User.RoleType.ADMIN_USER)) {
-            Slice<Comment> slice = commentDao.findCommentAnswers(commentId, page, size);
-
-            return new Block<>(slice.getContent(), slice.hasNext());
-        }
-
         if (comment.get().getImage().getHidden()) {
+
             throw new HiddenImageException();
-        }
-
-        User user = comment.get().getImage().getUser();
-
-        UserSettings userSettings = user.getUserSettings();
-
-        if (userLoggedId == 0 && !userSettings.getPrivacyPublic()) {
-
-            throw new PermissionException();
-
-        } else if (userLoggedId == 0) {
-
-            Slice<Comment> slice = commentDao.findCommentAnswers(commentId, page, size);
-
-            return new Block<>(slice.getContent(), slice.hasNext());
 
         }
 
-        if (!userSettings.getPrivacyPublic() && !userService.isUserFollowingUser(userLoggedId, user.getId())
-                && !user.equals(userLogged)) {
+        if (userInteractedHasPrivacyPrivateAndIsNotFollowing(comment.get().getImage().getUser(), userLogged)) {
+
             throw new PermissionException();
+
         }
 
         Slice<Comment> slice = commentDao.findCommentAnswers(commentId, page, size);
