@@ -9,16 +9,14 @@ public class ImageSeenInFeed {
     private User user;
     private Image image;
 
-    public ImageSeenInFeed() {
+    protected ImageSeenInFeed() {
     }
 
-    public ImageSeenInFeed(User user, Image image) {
-        this.user = user;
-        this.image = image;
+    public static ImageSeenInFeed createNew(User user, Image image) {
+        return new ImageSeenInFeed(user, image);
     }
 
-    public ImageSeenInFeed(Long id, User user, Image image) {
-        this.id = id;
+    private ImageSeenInFeed(User user, Image image) {
         this.user = user;
         this.image = image;
     }
@@ -29,7 +27,7 @@ public class ImageSeenInFeed {
         return id;
     }
 
-    public void setId(Long id) {
+    private void setId(Long id) {
         this.id = id;
     }
 
@@ -39,7 +37,7 @@ public class ImageSeenInFeed {
         return user;
     }
 
-    public void setUser(User user) {
+    private void setUser(User user) {
         this.user = user;
     }
 
@@ -49,7 +47,7 @@ public class ImageSeenInFeed {
         return image;
     }
 
-    public void setImage(Image image) {
+    private void setImage(Image image) {
         this.image = image;
     }
 }

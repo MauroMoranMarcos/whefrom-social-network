@@ -71,16 +71,21 @@ public class ImageServiceTest {
                 LocalDate.now().minusYears(19), "111-111-111", profilePicture, User.RoleType.NORMAL_USER, "");
     }
 
+    private User createBrand(String userName) {
+        return User.createNew(userName, "password", "name", "surname", "about", "email@email.com",
+                LocalDate.now().minusYears(19), "111-111-111", profilePicture, User.RoleType.BRAND_USER, "");
+    }
+
     private Image imageExample(String title, String description, String location, byte[] imgFile, Long userId) {
-        return new Image(title, description, location, imgFile, LocalDateTime.now(), userDao.findById(userId).get());
+        return Image.createNew(title, description, location, imgFile, userDao.findById(userId).get());
     }
 
     private Category createCategory(String categoryName) {
         return Category.createNew(categoryName);
     }
 
-    private Tag tagExample(String name, String link, int coordinateX, int coordinateY, Category category, Image image) {
-        return new Tag(name, link, coordinateX, coordinateY, category, image);
+    private Tag tagExample(String name, String link, int coordinateX, int coordinateY, Category category, Image image, User brand) {
+        return Tag.createNew(name, link, coordinateX, coordinateY, category, image, brand);
     }
 
     @Test
@@ -121,11 +126,7 @@ public class ImageServiceTest {
         userService.signUp(user);
 
         Image image = imageService.uploadImage(
-                "image", "description", "location", imgFile, user.getId());
-
-        image.setTitle('X' + image.getTitle());
-        image.setDescription('X' + image.getDescription());
-        image.setLocation('X' + image.getLocation());
+                "image" + "X", "description" + "X", "location" + "X", imgFile, user.getId());
 
         imageService.updateImage(image.getId(), 'X' + image.getTitle(), 'X' + image.getDescription(),
                 'X' + image.getLocation(), user.getId());
@@ -406,6 +407,7 @@ public class ImageServiceTest {
             InvalidLinkException, SilencedException, InvalidBirthDateException, DuplicateInstanceException {
 
         User user = createUser("userName");
+        User brand = createBrand("brand");
 
         userService.signUp(user);
 
@@ -418,7 +420,7 @@ public class ImageServiceTest {
         Tag tag = imageService.tagImage("tag", "http://www.link.com", 50, 50,
                 category.getId(), image.getId(), 0L, user.getId());
 
-        Tag createdTag = tagExample("tag", "http://www.link.com", 50, 50, category, image);
+        Tag createdTag = tagExample("tag", "http://www.link.com", 50, 50, category, image, brand);
 
         assertEquals(tag.getName(), createdTag.getName());
         assertEquals(tag.getLink(), createdTag.getLink());
@@ -564,13 +566,8 @@ public class ImageServiceTest {
         Category category2 = createCategory("category2");
         categoryDao.save(category2);
 
-        Tag tag = imageService.tagImage("tag", "http://www.link.com", 50, 50,
-                category1.getId(), image.getId(), 0L, user.getId());
-
-        tag.setName('X' + tag.getName());
-        tag.setLink("http://www.linkupdated.com");
-        tag.setCategory(category2);
-        tag.setBrand(brand);
+        Tag tag = imageService.tagImage("tag" + "X", "http://www.linkupdated.com", 50, 50,
+                category2.getId(), image.getId(), brand.getId(), user.getId());
 
         imageService.updateTag(tag.getId(), 'X' + tag.getName(), "http://www.linkupdated.com", category2.getId(),
                 brand.getId(), user.getId());
