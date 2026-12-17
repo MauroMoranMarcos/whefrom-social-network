@@ -1,5 +1,7 @@
 package backend.model.entities;
 
+import java.util.List;
+
 public class ImageWithLikes {
 
     private final Image image;
@@ -16,6 +18,12 @@ public class ImageWithLikes {
 
     public Long getNumImageLikes() {
         return numImageLikes;
+    }
+
+    public static List<Image> toList(List<ImageWithLikes> imagesWithLikes) {
+        return imagesWithLikes.stream()
+                .map(ImageWithLikes::getImage)
+                .toList();
     }
 
 }
