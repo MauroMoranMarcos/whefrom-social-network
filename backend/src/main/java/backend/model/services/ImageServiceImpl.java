@@ -1061,84 +1061,48 @@ public class ImageServiceImpl implements ImageService {
 
         User user = userId != 0 ? permissionChecker.checkUser(userId) : null;
 
-        List<Image> allImages = new ArrayList<>();
-        List<Category> categories = new ArrayList<>();
-        List<ImageWithLikes> imagesWithLikes = new ArrayList<>();
-        List<Image> allImagesSorted = new ArrayList<>();
-        List<ImageWithLikes> otherImagesWithLikes = new ArrayList<>();
-        List<Image> otherImages = new ArrayList<>();
+        List<Image> feedImages = new ArrayList<>();
 
         if (userId != 0) {
 
-            // Get followed users
-            Block<User> userFollowedBlock = userService.findUserFollowed(userId, userId, true, 0, 100000);
-            List<User> userFollowed = userFollowedBlock.getItems();
+            List<Category> categoriesOfInterest = findCategoriesOfInterest(userId);
 
-            for (User followed : userFollowed) {
-                Block<Image> imagesFromUserBlock = findImagesByUserId(followed.getId(), userId, 0, 100000);
-                List<Image> imagesFromUser = imagesFromUserBlock.getItems();
-                for (Image image : imagesFromUser) {
-                    if (!imageSeenInFeedDao.existsByUserAndImage(user, image)) {
-                        allImages.add(image);
-                    }
-                }
-            }
+            addFollowedUsersImages(userId, user, feedImages);
 
-            // Get liked images by user
-            Block<Image> imagesLikedBlock = findImagesLikedByUser(userId, userId, true, 0, 100000);
-            List<Image> imagesLiked = imagesLikedBlock.getItems();
-            for (Image image : imagesLiked) {
-                if (!image.getHidden()) {
-                    List<Tag> tags = findImageTags(image.getId(), userId);
-                    for (Tag tag : tags) {
-                        if (!categories.contains(tag.getCategory())) {
-                            categories.add(tag.getCategory());
-                        }
-                    }
-                }
-            }
+            addImagesFromCategoriesOfInterest(categoriesOfInterest, feedImages, user);
 
-            // Get liked tags by user
-            Block<Tag> tagsLikedBlock = findTagsLikedByUser(userId, userId, true, 0, 100000);
-            List<Tag> tagsLiked = tagsLikedBlock.getItems();
-            for (Tag tag : tagsLiked) {
-                if (!tag.getImage().getHidden()) {
-                    if (!categories.contains(tag.getCategory())) {
-                        categories.add(tag.getCategory());
-                    }
-                }
-            }
-
-            // Get images from categories of interest
-            for (Category category : categories) {
-                Block<Image> imagesInterestedBlock = findImages(category.getId(), "", 0, 100000);
-                List<Image> imagesInterested = imagesInterestedBlock.getItems();
-                for (Image image : imagesInterested) {
-                    if (!allImages.contains(image) && !imageSeenInFeedDao.existsByUserAndImage(user, image)) {
-                        allImages.add(image);
-                    }
-                }
-            }
-
-            for (Image image : allImages) {
-                Long numImageLikes = getNumImageLikes(image.getId());
-                imagesWithLikes.add(new ImageWithLikes(image, numImageLikes));
-            }
-
-            Collections.sort(imagesWithLikes, Comparator.comparingLong(ImageWithLikes::getNumImageLikes).reversed());
-
-            for (ImageWithLikes imageWithLikes : imagesWithLikes) {
-                allImagesSorted.add(imageWithLikes.getImage());
-            }
+            sortImagesByLikes(feedImages);
 
         }
 
-        Block<Image> otherImagesBlock = findImages(null, "", 0, 1000);
-        otherImages = otherImagesBlock.getItems();
+        addOtherImagesOfPossibleInterest(userId, feedImages, user);
+
+        return applyFeedPagination(page, size, feedImages);
+
+    }
+
+    private static Block<Image> applyFeedPagination(int page, int size, List<Image> feedImages) {
+
+        int start = Math.min(page * size, feedImages.size());
+
+        int end = Math.min((page + 1) * size, feedImages.size());
+
+        List<Image> pagedImages = feedImages.subList(start, end);
+
+        boolean hasNext = end < feedImages.size();
+
+        return new Block<>(pagedImages, hasNext);
+
+    }
+
+    private void addOtherImagesOfPossibleInterest(Long userId, List<Image> feedImages, User user) throws InstanceNotFoundException {
+
+        List<ImageWithLikes> otherImagesWithLikes = new ArrayList<>();
+        List<Image> otherImages = findImages(null, "", 0, 1000).getItems();
 
         for (Image image : otherImages) {
-            if (!allImagesSorted.contains(image) &&
-                    (userId != 0 ? !imageSeenInFeedDao.existsByUserAndImage(user, image) : true)) {
+            if (!feedImages.contains(image) &&
+                    (userId == 0 || !imageSeenInFeedDao.existsByUserAndImage(user, image))) {
                 Long numImageLikes = getNumImageLikes(image.getId());
                 otherImagesWithLikes.add(new ImageWithLikes(image, numImageLikes));
             }
@@ -1146,23 +1110,111 @@ public class ImageServiceImpl implements ImageService {
 
         Collections.sort(otherImagesWithLikes, Comparator.comparingLong(ImageWithLikes::getNumImageLikes).reversed());
 
-        for (ImageWithLikes imageWithLikes : otherImagesWithLikes) {
-            allImagesSorted.add(imageWithLikes.getImage());
-        }
-
-        // Apply pagination after gathering all images
-        int start = Math.min(page * size, allImagesSorted.size());
-
-        int end = Math.min((page + 1) * size, allImagesSorted.size());
-
-        List<Image> pagedImages = allImagesSorted.subList(start, end);
-
-        boolean hasNext = end < allImagesSorted.size();
-
-        return new Block<>(pagedImages, hasNext);
+        feedImages.addAll(ImageWithLikes.toList(otherImagesWithLikes));
 
     }
 
+    private void sortImagesByLikes(List<Image> feedImages) throws InstanceNotFoundException {
+
+        List<ImageWithLikes> imagesWithLikes = new ArrayList<>();
+
+        for (Image image : feedImages) {
+            Long numImageLikes = getNumImageLikes(image.getId());
+            imagesWithLikes.add(new ImageWithLikes(image, numImageLikes));
+        }
+
+        Collections.sort(imagesWithLikes, Comparator.comparingLong(ImageWithLikes::getNumImageLikes).reversed());
+
+        feedImages.clear();
+        feedImages.addAll(ImageWithLikes.toList(imagesWithLikes));
+
+    }
+
+    private void addImagesFromCategoriesOfInterest(List<Category> categories, List<Image> feedImages, User user) {
+
+        for (Category category : categories) {
+            Block<Image> imagesInterestedBlock = findImages(category.getId(), "", 0, 100000);
+            List<Image> imagesInterested = imagesInterestedBlock.getItems();
+
+            for (Image image : imagesInterested) {
+                if (!feedImages.contains(image) && !imageSeenInFeedDao.existsByUserAndImage(user, image)) {
+                    feedImages.add(image);
+                }
+            }
+        }
+
+    }
+
+    private List<Category> findCategoriesOfInterest(Long userId) throws PermissionException, InstanceNotFoundException, HiddenImageException {
+
+        List<Category> categoriesOfInterest = new ArrayList<>();
+
+        categoriesOfInterest.addAll(getCategoriesInImagesLikedByUser(userId));
+        categoriesOfInterest.addAll(getCategoriesInTagsLikedByUser(userId));
+
+        return categoriesOfInterest;
+
+    }
+
+    private List<Category> getCategoriesInTagsLikedByUser(Long userId) throws InstanceNotFoundException, PermissionException {
+
+        List<Category> categoriesInTagsLikedByUser = new ArrayList<>();
+
+        Block<Tag> tagsLikedBlock = findTagsLikedByUser(userId, userId, true, 0, 100000);
+        List<Tag> tagsLiked = tagsLikedBlock.getItems();
+
+        for (Tag tag : tagsLiked) {
+            if (!tag.getImage().getHidden()) {
+                if (!categoriesInTagsLikedByUser.contains(tag.getCategory())) {
+                    categoriesInTagsLikedByUser.add(tag.getCategory());
+                }
+            }
+        }
+
+        return categoriesInTagsLikedByUser;
+
+    }
+
+    private List<Category> getCategoriesInImagesLikedByUser(Long userId) throws InstanceNotFoundException, PermissionException, HiddenImageException {
+
+        List<Category> categoriesInImagesLikedByUser = new ArrayList<>();
+
+        Block<Image> imagesLikedBlock = findImagesLikedByUser(userId, userId, true, 0, 100000);
+        List<Image> imagesLiked = imagesLikedBlock.getItems();
+
+        for (Image image : imagesLiked) {
+            if (!image.getHidden()) {
+                List<Tag> tags = findImageTags(image.getId(), userId);
+
+                for (Tag tag : tags) {
+                    if (!categoriesInImagesLikedByUser.contains(tag.getCategory())) {
+                        categoriesInImagesLikedByUser.add(tag.getCategory());
+                    }
+                }
+            }
+        }
+
+        return categoriesInImagesLikedByUser;
+
+    }
+
+    private void addFollowedUsersImages(Long userId, User user, List<Image> feedImages) throws InstanceNotFoundException, PermissionException {
+
+        Block<User> userFollowedBlock = userService.findUserFollowed(userId, userId, true, 0, 100000);
+        List<User> userFollowed = userFollowedBlock.getItems();
+
+        for (User followed : userFollowed) {
+            Block<Image> imagesFromUserBlock = findImagesByUserId(followed.getId(), userId, 0, 100000);
+            List<Image> imagesFromUser = imagesFromUserBlock.getItems();
+
+            for (Image image : imagesFromUser) {
+                if (!imageSeenInFeedDao.existsByUserAndImage(user, image)) {
+                    feedImages.add(image);
+                }
+            }
+        }
+
+    }
 
 
     @Override
