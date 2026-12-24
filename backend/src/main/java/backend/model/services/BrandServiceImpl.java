@@ -145,7 +145,7 @@ public class BrandServiceImpl implements BrandService {
             throw new RewardAlreadyHiddenException();
         }
 
-        reward.setHidden(true);
+        reward.hide();
 
         return reward.getHidden();
 
@@ -173,7 +173,7 @@ public class BrandServiceImpl implements BrandService {
             throw new RewardNotHiddenException();
         }
 
-        reward.setHidden(false);
+        reward.show();
 
         return reward.getHidden();
 
@@ -377,7 +377,7 @@ public class BrandServiceImpl implements BrandService {
         }
 
         userPoints.reducePoints(reward.getPointsCost());
-        reward.setStock(reward.getStock() - 1L);
+        reward.reduceStock();
 
         RewardClaimed rewardClaimed = new RewardClaimed(user, reward);
         rewardClaimedDao.save(rewardClaimed);
