@@ -14,7 +14,6 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.io.IOException;
 import java.time.LocalDate;
 import java.util.*;
 
@@ -249,7 +248,7 @@ public class BrandServiceImpl implements BrandService {
 
     @Override
     public Long claimReward(Long userId, Long rewardId) throws InstanceNotFoundException, RewardAlreadyClaimedException,
-            RewardNotClaimableException, IOException, PermissionException, HiddenImageException {
+            RewardNotClaimableException, PermissionException, HiddenImageException {
 
         User user = permissionChecker.checkUser(userId);
 

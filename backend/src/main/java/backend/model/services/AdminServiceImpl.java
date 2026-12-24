@@ -11,7 +11,6 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -228,7 +227,7 @@ public class AdminServiceImpl implements AdminService {
 
     @Override
     public void warnUserReportWithEmail(Long userLoggedId, Long userReportId, String warning)
-            throws InstanceNotFoundException, PermissionException, IOException {
+            throws InstanceNotFoundException, PermissionException {
 
         User admin = permissionChecker.checkUser(userLoggedId);
 
@@ -249,7 +248,7 @@ public class AdminServiceImpl implements AdminService {
     }
 
     @Override
-    public void warnImageReportWithEmail(Long userLoggedId, Long imageReportId, String warning) throws InstanceNotFoundException, PermissionException, IOException {
+    public void warnImageReportWithEmail(Long userLoggedId, Long imageReportId, String warning) throws InstanceNotFoundException, PermissionException {
 
         User admin = permissionChecker.checkUser(userLoggedId);
 
@@ -619,7 +618,7 @@ public class AdminServiceImpl implements AdminService {
     }
 
     @Scheduled(fixedRate = 60000)  // Este método se ejecutará cada minuto
-    public void sendEmailsAtScheduledTime() throws IOException {
+    public void sendEmailsAtScheduledTime() {
 
         Iterable<User> users = userDao.findAll();
 
