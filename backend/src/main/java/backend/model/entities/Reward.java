@@ -110,6 +110,10 @@ public class Reward {
         this.stock = stock;
     }
 
+    public void reduceStock() {
+        this.stock -= 1;
+    }
+
     public byte[] getImgFile() {
         return imgFile;
     }
@@ -124,6 +128,14 @@ public class Reward {
 
     private void setHidden(Boolean hidden) {
         this.hidden = hidden;
+    }
+
+    public void hide() {
+        this.hidden = true;
+    }
+
+    public void show() {
+        this.hidden = false;
     }
 
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
