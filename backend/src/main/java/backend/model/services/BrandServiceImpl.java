@@ -2,6 +2,10 @@ package backend.model.services;
 
 import backend.model.entities.*;
 import backend.model.exceptions.*;
+import backend.model.services.rewardLogic.FilterRewardsFactory;
+import backend.model.services.rewardLogic.FilterRewardsStrategy;
+import backend.model.services.rewardLogic.FilterRewardsType;
+import backend.model.services.rewardLogic.RewardsHelper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
@@ -56,6 +60,16 @@ public class BrandServiceImpl implements BrandService {
 
     @Autowired
     private VerificationRequestDao verificationRequestDao;
+
+    @Autowired
+    private RewardsHelper rewardsHelper;
+
+    @Autowired
+    private final FilterRewardsFactory filterRewardsStrategyFactory;
+
+    public BrandServiceImpl(FilterRewardsFactory filterRewardsStrategyFactory) {
+        this.filterRewardsStrategyFactory = filterRewardsStrategyFactory;
+    }
 
     @Override
     public void signUp(User user) throws DuplicateInstanceException {
@@ -219,44 +233,9 @@ public class BrandServiceImpl implements BrandService {
 
     }
 
-    private Block<Reward> filterRewards(Slice<Reward> slice, User userLogged, Boolean showOnlyClaimable,
-                                        int page, int size)
-            throws PermissionException, InstanceNotFoundException, HiddenImageException {
-
-        List<Reward> rewards = slice.getContent();
-
-        List<Reward> rewardsFiltered = new ArrayList<>();
-
-        if (userLogged == null || !showOnlyClaimable) {
-            return new Block<>(slice.getContent(), slice.hasNext());
-        }
-
-        for (Reward reward : rewards) {
-            if ((userLogged.getUserPoints().getPoints() >= reward.getPointsCost())
-                    && reward.getStock() > 0
-                    && reward.getEndDate().isAfter(LocalDate.now().minusDays(1))
-                    && !rewardClaimedDao.existsByUserAndReward(userLogged, reward)
-                    && userHasEnoughPublicationsFromBrand(userLogged, reward)) {
-                rewardsFiltered.add(reward);
-            }
-        }
-
-        int start = Math.min(page * size, rewardsFiltered.size());
-
-        int end = Math.min((page + 1) * size, rewardsFiltered.size());
-
-        List<Reward> pagedRewards = rewardsFiltered.subList(start, end);
-
-        boolean hasNext = end < rewardsFiltered.size();
-
-        return new Block<>(pagedRewards, hasNext);
-
-    }
-
     @Override
     public Block<Reward> findRewards(Long brandId, Long userLoggedId, String filterType, Boolean showOnlyClaimable,
-                                     int page, int size)
-            throws InstanceNotFoundException, PermissionException, HiddenImageException {
+                                     int page, int size) throws InstanceNotFoundException, PermissionException, HiddenImageException {
 
         User brand = brandId != 0 ? permissionChecker.checkUser(brandId) : null;
         User userLogged = userLoggedId != 0 ? permissionChecker.checkUser(userLoggedId) : null;
@@ -266,89 +245,11 @@ public class BrandServiceImpl implements BrandService {
             sameBrand = brand.equals(userLogged);
         }
 
-        if (Objects.equals(filterType, "CREATION_DATE_DESC")) {
-            Slice<Reward> slice = rewardDao.find(brandId, sameBrand, Reward.FilterType.CREATION_DATE_DESC, page, size);
+        Slice<Reward> slice = rewardDao.find(brandId, sameBrand, FilterRewardsType.valueOf(filterType), page, size);
 
-            return filterRewards(slice, userLogged, showOnlyClaimable, page, size);
-        }
-        if (Objects.equals(filterType, "CREATION_DATE_ASC")) {
-            Slice<Reward> slice = rewardDao.find(brandId, sameBrand, Reward.FilterType.CREATION_DATE_ASC, page, size);
+        FilterRewardsStrategy strategy = filterRewardsStrategyFactory.getStrategy(FilterRewardsType.valueOf(filterType));
 
-            return filterRewards(slice, userLogged, showOnlyClaimable, page, size);
-        }
-        if (Objects.equals(filterType, "POINTS_COST_DESC")) {
-            Slice<Reward> slice = rewardDao.find(brandId, sameBrand, Reward.FilterType.POINTS_COST_DESC, page, size);
-
-            return filterRewards(slice, userLogged, showOnlyClaimable, page, size);
-        }
-        if (Objects.equals(filterType, "POINTS_COST_ASC")) {
-            Slice<Reward> slice = rewardDao.find(brandId, sameBrand, Reward.FilterType.POINTS_COST_ASC, page, size);
-
-            return filterRewards(slice, userLogged, showOnlyClaimable, page, size);
-        }
-        if (Objects.equals(filterType, "STOCK_DESC")) {
-            Slice<Reward> slice = rewardDao.find(brandId, sameBrand, Reward.FilterType.STOCK_DESC, page, size);
-
-            return filterRewards(slice, userLogged, showOnlyClaimable, page, size);
-        }
-        if (Objects.equals(filterType, "STOCK_ASC")) {
-            Slice<Reward> slice = rewardDao.find(brandId, sameBrand, Reward.FilterType.STOCK_ASC, page, size);
-
-            return filterRewards(slice, userLogged, showOnlyClaimable, page, size);
-        }
-        if (Objects.equals(filterType, "STOCK_ASC_ONLY_IN_STOCK")) {
-
-            Slice<Reward> slice = rewardDao.find(brandId, sameBrand, Reward.FilterType.STOCK_ASC_ONLY_IN_STOCK, page, size);
-
-            if (userLoggedId == 0) {
-                return new Block<>(slice.getContent(), slice.hasNext());
-            }
-
-            List<Reward> rewards = slice.getContent();
-
-            List<Reward> rewardsFiltered = new ArrayList<>();
-
-            for (Reward reward : rewards) {
-                if (reward.getEndDate().isAfter(LocalDate.now().minusDays(1))
-                        && !rewardClaimedDao.existsByUserAndReward(userLogged, reward)) {
-                    rewardsFiltered.add(reward);
-                }
-
-                if (rewardsFiltered.size() > 10) {
-                    break;
-                }
-            }
-
-            Slice<Reward> sliceModified = new SliceImpl<>(rewardsFiltered, PageRequest.of(page, size), slice.hasNext());
-
-            return new Block<>(sliceModified.getContent(), slice.hasNext());
-        }
-
-        return null;
-
-    }
-
-    private Boolean userHasEnoughPublicationsFromBrand(User user, Reward reward)
-            throws PermissionException, InstanceNotFoundException, HiddenImageException {
-
-        Long numPublications = 0L;
-
-        List<Image> images = imageService.findImagesByUserId(user.getId(), user.getId(), 0, 100000).getItems();
-
-        for (Image image : images) {
-            if (!image.getHidden()) {
-                List<Tag> tags = imageService.findImageTags(image.getId(), user.getId());
-
-                for (Tag tag : tags) {
-                    if (tag.getBrand() == reward.getBrand()) {
-                        numPublications += 1L;
-                        break;
-                    }
-                }
-            }
-        }
-
-        return numPublications >= reward.getPublicationsNeeded();
+        return strategy.findRewards(slice, userLogged, showOnlyClaimable, page, size);
 
     }
 
@@ -368,7 +269,7 @@ public class BrandServiceImpl implements BrandService {
         UserPoints userPoints = user.getUserPoints();
 
         if (reward.getStock() <= 0 || userPoints.getPoints() < reward.getPointsCost() || reward.getHidden()
-            || LocalDate.now().isAfter(reward.getEndDate()) || !userHasEnoughPublicationsFromBrand(user, reward)) {
+            || LocalDate.now().isAfter(reward.getEndDate()) || !rewardsHelper.userHasEnoughPublicationsFromBrand(user, reward)) {
             throw new RewardNotClaimableException();
         }
 
