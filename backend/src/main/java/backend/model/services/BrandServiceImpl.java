@@ -268,8 +268,7 @@ public class BrandServiceImpl implements BrandService {
         Reward reward = rewardOpt.get();
         UserPoints userPoints = user.getUserPoints();
 
-        if (reward.getStock() <= 0 || userPoints.getPoints() < reward.getPointsCost() || reward.getHidden()
-            || LocalDate.now().isAfter(reward.getEndDate()) || !rewardsHelper.userHasEnoughPublicationsFromBrand(user, reward)) {
+        if (rewardIsNotClaimable(reward, userPoints, user)) {
             throw new RewardNotClaimableException();
         }
 
@@ -289,7 +288,16 @@ public class BrandServiceImpl implements BrandService {
 
     }
 
+    private boolean rewardIsNotClaimable(Reward reward, UserPoints userPoints, User user)
+            throws PermissionException, InstanceNotFoundException, HiddenImageException {
+
+        return reward.getStock() <= 0 || userPoints.getPoints() < reward.getPointsCost() || reward.getHidden()
+                || LocalDate.now().isAfter(reward.getEndDate()) || !rewardsHelper.userHasEnoughPublicationsFromBrand(user, reward);
+
+    }
+
     private void sendRewardClaimedConfirmationEmail(User user, Reward reward) throws IOException {
+
         inputStream = new FileInputStream("src/main/resources/messages_en.properties");
         properties.load(inputStream);
 
@@ -304,6 +312,7 @@ public class BrandServiceImpl implements BrandService {
         mailMessage.setSubject(mailSubject);
 
         mailSender.send(mailMessage);
+
     }
 
     @Override
