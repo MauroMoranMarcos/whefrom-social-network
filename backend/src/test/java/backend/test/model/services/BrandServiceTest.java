@@ -63,9 +63,9 @@ public class BrandServiceTest {
                 LocalDate.now().minusYears(20), "111-111-111", profilePicture, User.RoleType.NORMAL_USER, "");
     }
 
-    private Reward rewardExample(String name, String description, Long pointsCost, Long stock, byte[] imgFile, Long brandId) {
-        return new Reward(name, description, LocalDateTime.now(), LocalDate.now().plusYears(1), pointsCost,
-                stock, imgFile, false, userDao.findById(brandId).get());
+    private Reward rewardExample(String name, String description, Long pointsCost, Long publicationsNeeded, Long stock, byte[] imgFile, Long brandId) {
+        return Reward.createNew(name, description, LocalDate.now().plusYears(1), pointsCost, publicationsNeeded,
+                stock, imgFile, userDao.findById(brandId).get());
     }
 
     private Category createCategory(String categoryName) {
@@ -144,7 +144,7 @@ public class BrandServiceTest {
         Reward reward = brandService.uploadReward("name", "description",
                 LocalDate.now().plusYears(1), 1000L, 0L, 50L, imgFile, brand.getId());
 
-        Reward createdReward = rewardExample("name", "description", 1000L, 50L, imgFile,
+        Reward createdReward = rewardExample("name", "description", 1000L, 0L, 50L, imgFile,
                 brand.getId());
 
         assertEquals(reward.getName(), createdReward.getName());
@@ -605,7 +605,7 @@ public class BrandServiceTest {
         assertEquals(expectedBlockStockAsc, brandService.findRewards(
                 0L, 0L, "STOCK_ASC", false, 0, 3));
 
-        reward3.setStock(0L);
+        reward3.removeAllStock();
         Block<Reward> expectedBlockStockAscOnlyInStock = new Block<>(Arrays.asList(reward1, reward2), false);
 
         assertEquals(expectedBlockStockAscOnlyInStock, brandService.findRewards(
@@ -974,7 +974,7 @@ public class BrandServiceTest {
         Reward reward1 = brandService.uploadReward("name", "description", LocalDate.now(),
                 1000L, 0L, 50L, imgFile, brand.getId());
 
-        reward1.setEndDate(LocalDate.now().minusDays(1));
+        reward1.hide();
 
         Reward reward2 = brandService.uploadReward("name", "description", LocalDate.now(),
                 1000L, 0L, 50L, imgFile, brand.getId());
