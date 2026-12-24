@@ -280,9 +280,16 @@ public class BrandServiceImpl implements BrandService {
         userPoints.reducePoints(reward.getPointsCost());
         reward.reduceStock();
 
-        RewardClaimed rewardClaimed = new RewardClaimed(user, reward);
+        RewardClaimed rewardClaimed = RewardClaimed.createNew(user, reward);
         rewardClaimedDao.save(rewardClaimed);
 
+        sendRewardClaimedConfirmationEmail(user, reward);
+
+        return rewardClaimed.getId();
+
+    }
+
+    private void sendRewardClaimedConfirmationEmail(User user, Reward reward) throws IOException {
         inputStream = new FileInputStream("src/main/resources/messages_en.properties");
         properties.load(inputStream);
 
@@ -297,9 +304,6 @@ public class BrandServiceImpl implements BrandService {
         mailMessage.setSubject(mailSubject);
 
         mailSender.send(mailMessage);
-
-        return rewardClaimed.getId();
-
     }
 
     @Override
