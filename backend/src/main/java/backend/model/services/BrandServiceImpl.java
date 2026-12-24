@@ -115,8 +115,7 @@ public class BrandServiceImpl implements BrandService {
             throw new InvalidEndDateException();
         }
 
-        Reward reward = new Reward(name, description, LocalDateTime.now(), endDate, pointsCost, publicationsNeeded,
-                stock, imgFile, false, brand);
+        Reward reward = Reward.createNew(name, description, endDate, pointsCost, publicationsNeeded, stock, imgFile, brand);
 
         rewardDao.save(reward);
 
