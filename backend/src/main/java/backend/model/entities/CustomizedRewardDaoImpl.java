@@ -1,5 +1,6 @@
 package backend.model.entities;
 
+import backend.model.services.rewardLogic.FilterRewardsType;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.domain.SliceImpl;
@@ -15,7 +16,7 @@ public class CustomizedRewardDaoImpl implements CustomizedRewardDao {
     private EntityManager entityManager;
 
     @Override
-    public Slice<Reward> find(Long brandId, Boolean sameBrand, Reward.FilterType filterType, int page, int size) {
+    public Slice<Reward> find(Long brandId, Boolean sameBrand, FilterRewardsType filterType, int page, int size) {
 
         String queryString;
 

@@ -7,9 +7,6 @@ import java.time.LocalDateTime;
 @Entity
 public class Reward {
 
-    public enum FilterType {CREATION_DATE_DESC, CREATION_DATE_ASC, POINTS_COST_DESC, POINTS_COST_ASC, STOCK_DESC,
-        STOCK_ASC, STOCK_ASC_ONLY_IN_STOCK};
-
     private Long id;
     private String name;
     private String description;
@@ -112,6 +109,10 @@ public class Reward {
 
     public void reduceStock() {
         this.stock -= 1;
+    }
+
+    public void removeAllStock() {
+        this.stock = 0L;
     }
 
     public byte[] getImgFile() {
