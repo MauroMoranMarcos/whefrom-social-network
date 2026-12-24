@@ -386,7 +386,7 @@ public class BrandServiceImpl implements BrandService {
             throw new VerificationRequestAlreadyExists();
         }
 
-        VerificationRequest verificationRequest = new VerificationRequest(LocalDateTime.now(), brand);
+        VerificationRequest verificationRequest = VerificationRequest.createNew(brand);
 
         verificationRequestDao.save(verificationRequest);
 
