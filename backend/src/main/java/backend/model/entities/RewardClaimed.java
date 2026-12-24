@@ -9,16 +9,14 @@ public class RewardClaimed {
     private User user;
     private Reward reward;
 
-    public RewardClaimed() {
+    protected RewardClaimed() {
     }
 
-    public RewardClaimed(User user, Reward reward) {
-        this.user = user;
-        this.reward = reward;
+    public static RewardClaimed createNew(User user, Reward reward) {
+        return new RewardClaimed(user, reward);
     }
 
-    public RewardClaimed(Long id, User user, Reward reward) {
-        this.id = id;
+    private RewardClaimed(User user, Reward reward) {
         this.user = user;
         this.reward = reward;
     }
@@ -29,7 +27,7 @@ public class RewardClaimed {
         return id;
     }
 
-    public void setId(Long id) {
+    private void setId(Long id) {
         this.id = id;
     }
 
@@ -39,7 +37,7 @@ public class RewardClaimed {
         return user;
     }
 
-    public void setUser(User user) {
+    private void setUser(User user) {
         this.user = user;
     }
 
@@ -49,7 +47,7 @@ public class RewardClaimed {
         return reward;
     }
 
-    public void setReward(Reward reward) {
+    private void setReward(Reward reward) {
         this.reward = reward;
     }
 

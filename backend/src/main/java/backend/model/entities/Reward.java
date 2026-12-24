@@ -7,9 +7,6 @@ import java.time.LocalDateTime;
 @Entity
 public class Reward {
 
-    public enum FilterType {CREATION_DATE_DESC, CREATION_DATE_ASC, POINTS_COST_DESC, POINTS_COST_ASC, STOCK_DESC,
-        STOCK_ASC, STOCK_ASC_ONLY_IN_STOCK};
-
     private Long id;
     private String name;
     private String description;
@@ -22,49 +19,26 @@ public class Reward {
     private Boolean hidden;
     private User brand;
 
-    public Reward() {
+    protected Reward() {
     }
 
-    public Reward(Long id, String name, String description, LocalDateTime creationDate, LocalDate endDate,
-                  Long pointsCost, Long publicationsNeeded, Long stock, byte[] imgFile, Boolean hidden, User brand) {
-        this.id = id;
+    public static Reward createNew(String name, String description, LocalDate endDate, Long pointsCost, Long publicationsNeeded,
+        Long stock, byte[] imgFile, User brand) {
+        return new Reward(name, description, endDate, pointsCost, publicationsNeeded, stock, imgFile, brand);
+    }
+
+    private Reward(String name, String description, LocalDate endDate, Long pointsCost, Long publicationsNeeded,
+                   Long stock, byte[] imgFile, User brand) {
         this.name = name;
         this.description = description;
-        this.creationDate = creationDate;
         this.endDate = endDate;
         this.pointsCost = pointsCost;
         this.publicationsNeeded = publicationsNeeded;
         this.stock = stock;
         this.imgFile = imgFile;
-        this.hidden = hidden;
         this.brand = brand;
-    }
-
-    public Reward(String name, String description, LocalDateTime creationDate, LocalDate endDate, Long pointsCost,
-                  Long publicationsNeeded, Long stock, byte[] imgFile, Boolean hidden, User brand) {
-        this.name = name;
-        this.description = description;
-        this.creationDate = creationDate;
-        this.endDate = endDate;
-        this.pointsCost = pointsCost;
-        this.publicationsNeeded = publicationsNeeded;
-        this.stock = stock;
-        this.imgFile = imgFile;
-        this.hidden = hidden;
-        this.brand = brand;
-    }
-
-    public Reward(String name, String description, LocalDateTime creationDate, LocalDate endDate, Long pointsCost,
-                  Long stock, byte[] imgFile, Boolean hidden, User brand) {
-        this.name = name;
-        this.description = description;
-        this.creationDate = creationDate;
-        this.endDate = endDate;
-        this.pointsCost = pointsCost;
-        this.stock = stock;
-        this.imgFile = imgFile;
-        this.hidden = hidden;
-        this.brand = brand;
+        this.creationDate = LocalDateTime.now();
+        this.hidden = false;
     }
 
     @Id
@@ -73,7 +47,7 @@ public class Reward {
         return id;
     }
 
-    public void setId(Long id) {
+    private void setId(Long id) {
         this.id = id;
     }
 
@@ -81,7 +55,7 @@ public class Reward {
         return name;
     }
 
-    public void setName(String name) {
+    private void setName(String name) {
         this.name = name;
     }
 
@@ -89,7 +63,7 @@ public class Reward {
         return description;
     }
 
-    public void setDescription(String description) {
+    private void setDescription(String description) {
         this.description = description;
     }
 
@@ -97,7 +71,7 @@ public class Reward {
         return creationDate;
     }
 
-    public void setCreationDate(LocalDateTime creationDate) {
+    private void setCreationDate(LocalDateTime creationDate) {
         this.creationDate = creationDate;
     }
 
@@ -105,7 +79,7 @@ public class Reward {
         return endDate;
     }
 
-    public void setEndDate(LocalDate endDate) {
+    private void setEndDate(LocalDate endDate) {
         this.endDate = endDate;
     }
 
@@ -113,7 +87,7 @@ public class Reward {
         return pointsCost;
     }
 
-    public void setPointsCost(Long pointsCost) {
+    private void setPointsCost(Long pointsCost) {
         this.pointsCost = pointsCost;
     }
 
@@ -121,7 +95,7 @@ public class Reward {
         return publicationsNeeded;
     }
 
-    public void setPublicationsNeeded(Long publicationsNeeded) {
+    private void setPublicationsNeeded(Long publicationsNeeded) {
         this.publicationsNeeded = publicationsNeeded;
     }
 
@@ -129,15 +103,23 @@ public class Reward {
         return stock;
     }
 
-    public void setStock(Long stock) {
+    private void setStock(Long stock) {
         this.stock = stock;
+    }
+
+    public void reduceStock() {
+        this.stock -= 1;
+    }
+
+    public void removeAllStock() {
+        this.stock = 0L;
     }
 
     public byte[] getImgFile() {
         return imgFile;
     }
 
-    public void setImgFile(byte[] imgFile) {
+    private void setImgFile(byte[] imgFile) {
         this.imgFile = imgFile;
     }
 
@@ -145,8 +127,16 @@ public class Reward {
         return hidden;
     }
 
-    public void setHidden(Boolean hidden) {
+    private void setHidden(Boolean hidden) {
         this.hidden = hidden;
+    }
+
+    public void hide() {
+        this.hidden = true;
+    }
+
+    public void show() {
+        this.hidden = false;
     }
 
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
@@ -155,7 +145,7 @@ public class Reward {
         return brand;
     }
 
-    public void setBrand(User brand) {
+    private void setBrand(User brand) {
         this.brand = brand;
     }
 }

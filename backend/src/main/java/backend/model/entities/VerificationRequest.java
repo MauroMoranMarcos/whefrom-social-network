@@ -10,18 +10,16 @@ public class VerificationRequest {
     private LocalDateTime date;
     private User brand;
 
-    public VerificationRequest() {
+    protected VerificationRequest() {
     }
 
-    public VerificationRequest(Long id, LocalDateTime date, User brand) {
-        this.id = id;
-        this.date = date;
-        this.brand = brand;
+    public static VerificationRequest createNew(User brand) {
+        return new VerificationRequest(brand);
     }
 
-    public VerificationRequest(LocalDateTime date, User brand) {
-        this.date = date;
+    private VerificationRequest(User brand) {
         this.brand = brand;
+        this.date = LocalDateTime.now();
     }
 
     @Id
@@ -30,7 +28,7 @@ public class VerificationRequest {
         return id;
     }
 
-    public void setId(Long id) {
+    private void setId(Long id) {
         this.id = id;
     }
 
@@ -38,7 +36,7 @@ public class VerificationRequest {
         return date;
     }
 
-    public void setDate(LocalDateTime date) {
+    private void setDate(LocalDateTime date) {
         this.date = date;
     }
 
@@ -48,7 +46,7 @@ public class VerificationRequest {
         return brand;
     }
 
-    public void setBrand(User brand) {
+    private void setBrand(User brand) {
         this.brand = brand;
     }
 }
