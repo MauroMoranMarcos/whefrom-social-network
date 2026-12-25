@@ -33,26 +33,6 @@ import java.util.Locale;
 @RequestMapping("/admin")
 public class AdminController {
 
-    private final String REPORT_ALREADY_RESOLVED_EXCEPTION_CODE = "project.exceptions.ReportAlreadyResolvedException";
-
-    @ExceptionHandler(ReportAlreadyResolvedException.class)
-    @ResponseStatus(HttpStatus.FORBIDDEN)
-    @ResponseBody
-    public ErrorsDto handleReportAlreadyResolvedException(ReportAlreadyResolvedException exception, Locale locale) {
-
-        String errorMessage = messageSource.getMessage(REPORT_ALREADY_RESOLVED_EXCEPTION_CODE, null,
-                REPORT_ALREADY_RESOLVED_EXCEPTION_CODE, locale);
-
-        return new ErrorsDto(errorMessage);
-
-    }
-
-    @Autowired
-    private MessageSource messageSource;
-
-    @Autowired
-    private JwtGenerator jwtGenerator;
-
     @Autowired
     private AdminService adminService;
 
