@@ -2,18 +2,15 @@ package backend.model.services;
 
 import backend.model.entities.*;
 import backend.model.exceptions.*;
+import backend.model.services.emails.EmailService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.MessageSource;
 import org.springframework.data.domain.Slice;
-import org.springframework.mail.SimpleMailMessage;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.io.FileInputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.time.LocalDateTime;
 import java.util.*;
 import java.time.LocalDate;
 
@@ -21,23 +18,21 @@ import java.time.LocalDate;
 @Transactional
 public class UserServiceImpl implements UserService {
 
-    private final String SENDER_EMAIL = "tfgwhefrom@gmail.com";
-
     private final Long MINIMUM_AGE = 16L;
 
     private final Long NUM_POINTS_PER_FOLLOW = 100L;
 
-    private Properties properties = new Properties();
-    private InputStream inputStream = null;
+    @Autowired
+    private EmailService emailService;
+
+    @Autowired
+    private MessageSource messageSource;
 
     @Autowired
     private PermissionChecker permissionChecker;
 
     @Autowired
     private BCryptPasswordEncoder passwordEncoder;
-
-    @Autowired
-    private JavaMailSender mailSender;
 
     @Autowired
     private UserDao userDao;
@@ -187,7 +182,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public void sendVerificationCode(String email) throws EmailNotFoundException, IOException {
+    public void sendVerificationCode(String email) throws EmailNotFoundException {
 
         Optional<User> userOpt = userDao.findByEmail(email);
 
@@ -203,23 +198,21 @@ public class UserServiceImpl implements UserService {
 
     }
 
-    private void sendVerificationCodeEmail(String email, User user) throws IOException {
+    private void sendVerificationCodeEmail(String email, User user) {
 
-        inputStream = new FileInputStream("src/main/resources/messages_en.properties");
-        properties.load(inputStream);
+        String mailBody = messageSource.getMessage(
+                "project.messages.mail.restorePasswordBody",
+                new Object[] { user.getVerificationCode() },
+                Locale.ENGLISH
+        );
 
-        SimpleMailMessage mailMessage = new SimpleMailMessage();
+        String mailSubject = messageSource.getMessage(
+                "project.messages.mail.restorePasswordSubject",
+                null,
+                Locale.ENGLISH
+        );
 
-        String mailBody = properties.getProperty("project.messages.mail.restorePasswordBody");
-        String mailSubject = properties.getProperty("project.messages.mail.restorePasswordSubject");
-
-
-        mailMessage.setFrom(SENDER_EMAIL);
-        mailMessage.setTo(email);
-        mailMessage.setText(mailBody + "\n\n" + user.getVerificationCode());
-        mailMessage.setSubject(mailSubject);
-
-        mailSender.send(mailMessage);
+        emailService.sendEmail(email, mailSubject, mailBody);
 
     }
 

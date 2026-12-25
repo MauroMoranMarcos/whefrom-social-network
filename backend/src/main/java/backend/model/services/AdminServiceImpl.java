@@ -2,19 +2,15 @@ package backend.model.services;
 
 import backend.model.entities.*;
 import backend.model.exceptions.*;
+import backend.model.services.emails.EmailService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.MessageSource;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.domain.Sort;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.io.FileInputStream;
-import java.io.FileNotFoundException;
-import java.io.IOException;
-import java.io.InputStream;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -23,15 +19,14 @@ import java.util.*;
 @Transactional
 public class AdminServiceImpl implements AdminService {
 
-    private final String SENDER_EMAIL = "tfgwhefrom@gmail.com";
-    private Properties properties = new Properties();
-    private InputStream inputStream = null;
+    @Autowired
+    private MessageSource messageSource;
+
+    @Autowired
+    private EmailService emailService;
 
     @Autowired
     private ImageService imageService;
-
-    @Autowired
-    private JavaMailSender mailSender;
 
     @Autowired
     private CategoryDao categoryDao;
@@ -232,7 +227,7 @@ public class AdminServiceImpl implements AdminService {
 
     @Override
     public void warnUserReportWithEmail(Long userLoggedId, Long userReportId, String warning)
-            throws InstanceNotFoundException, PermissionException, IOException {
+            throws InstanceNotFoundException, PermissionException {
 
         User admin = permissionChecker.checkUser(userLoggedId);
 
@@ -253,7 +248,7 @@ public class AdminServiceImpl implements AdminService {
     }
 
     @Override
-    public void warnImageReportWithEmail(Long userLoggedId, Long imageReportId, String warning) throws InstanceNotFoundException, PermissionException, IOException {
+    public void warnImageReportWithEmail(Long userLoggedId, Long imageReportId, String warning) throws InstanceNotFoundException, PermissionException {
 
         User admin = permissionChecker.checkUser(userLoggedId);
 
@@ -623,7 +618,7 @@ public class AdminServiceImpl implements AdminService {
     }
 
     @Scheduled(fixedRate = 60000)  // Este método se ejecutará cada minuto
-    public void sendEmailsAtScheduledTime() throws IOException {
+    public void sendEmailsAtScheduledTime() {
 
         Iterable<User> users = userDao.findAll();
 
@@ -646,41 +641,39 @@ public class AdminServiceImpl implements AdminService {
                 publicationTime.getMinute() == now.getMinute();
     }
 
-    private void sendEmailToPublishToday(String to) throws IOException {
+    private void sendEmailToPublishToday(String to) {
 
-        inputStream = new FileInputStream("src/main/resources/messages_en.properties");
-        properties.load(inputStream);
+        String mailBody = messageSource.getMessage(
+                "project.messages.mail.notifyUserToPublishBody",
+                null,
+                Locale.ENGLISH
+        );
 
-        SimpleMailMessage mailMessage = new SimpleMailMessage();
+        String mailSubject = messageSource.getMessage(
+                "project.messages.mail.notifyUserToPublishSubject",
+                null,
+                Locale.ENGLISH
+        );
 
-        String mailBody = properties.getProperty("project.messages.mail.notifyUserToPublishBody");
-        String mailSubject = properties.getProperty("project.messages.mail.notifyUserToPublishSubject");
-
-        mailMessage.setFrom(SENDER_EMAIL);
-        mailMessage.setTo(to);
-        mailMessage.setText(mailBody);
-        mailMessage.setSubject(mailSubject);
-
-        mailSender.send(mailMessage);
+        emailService.sendEmail(to, mailSubject, mailBody);
 
     }
 
-    private void sendEmailToWarnUser(String to, String warning) throws IOException {
+    private void sendEmailToWarnUser(String to, String warning) {
 
-        inputStream = new FileInputStream("src/main/resources/messages_en.properties");
-        properties.load(inputStream);
+        String mailBody = messageSource.getMessage(
+                "project.messages.mail.reportWarningBody",
+                new Object[] { warning },
+                Locale.ENGLISH
+        );
 
-        SimpleMailMessage mailMessage = new SimpleMailMessage();
+        String mailSubject = messageSource.getMessage(
+                "project.messages.mail.reportWarningSubject",
+                null,
+                Locale.ENGLISH
+        );
 
-        String mailBody = properties.getProperty("project.messages.mail.reportWarningBody");
-        String mailSubject = properties.getProperty("project.messages.mail.reportWarningSubject");
-
-        mailMessage.setFrom(SENDER_EMAIL);
-        mailMessage.setTo(to);
-        mailMessage.setText(mailBody + "\n\n" + warning);
-        mailMessage.setSubject(mailSubject);
-
-        mailSender.send(mailMessage);
+        emailService.sendEmail(to, mailSubject, mailBody);
 
     }
 

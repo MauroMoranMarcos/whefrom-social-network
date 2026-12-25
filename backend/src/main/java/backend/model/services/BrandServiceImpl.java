@@ -2,21 +2,18 @@ package backend.model.services;
 
 import backend.model.entities.*;
 import backend.model.exceptions.*;
+import backend.model.services.emails.EmailService;
 import backend.model.services.rewardLogic.FilterRewardsFactory;
 import backend.model.services.rewardLogic.FilterRewardsStrategy;
 import backend.model.services.rewardLogic.FilterRewardsType;
 import backend.model.services.rewardLogic.RewardsHelper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.MessageSource;
 import org.springframework.data.domain.Slice;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.io.FileInputStream;
-import java.io.IOException;
-import java.io.InputStream;
 import java.time.LocalDate;
 import java.util.*;
 
@@ -24,12 +21,8 @@ import java.util.*;
 @Transactional
 public class BrandServiceImpl implements BrandService {
 
-    private final String SENDER_EMAIL = "tfgwhefrom@gmail.com";
-    private Properties properties = new Properties();
-    private InputStream inputStream = null;
-
     @Autowired
-    private JavaMailSender mailSender;
+    private MessageSource messageSource;
 
     @Autowired
     private PermissionChecker permissionChecker;
@@ -39,6 +32,9 @@ public class BrandServiceImpl implements BrandService {
 
     @Autowired
     private ImageService imageService;
+
+    @Autowired
+    private EmailService emailService;
 
     @Autowired
     private UserDao userDao;
@@ -252,7 +248,7 @@ public class BrandServiceImpl implements BrandService {
 
     @Override
     public Long claimReward(Long userId, Long rewardId) throws InstanceNotFoundException, RewardAlreadyClaimedException,
-            RewardNotClaimableException, IOException, PermissionException, HiddenImageException {
+            RewardNotClaimableException, PermissionException, HiddenImageException {
 
         User user = permissionChecker.checkUser(userId);
 
@@ -293,22 +289,21 @@ public class BrandServiceImpl implements BrandService {
 
     }
 
-    private void sendRewardClaimedConfirmationEmail(User user, Reward reward) throws IOException {
+    private void sendRewardClaimedConfirmationEmail(User user, Reward reward) {
 
-        inputStream = new FileInputStream("src/main/resources/messages_en.properties");
-        properties.load(inputStream);
+        String mailBody = messageSource.getMessage(
+                "project.messages.mail.claimRewardBody",
+                new Object[] { reward.getName(), reward.getDescription() },
+                Locale.ENGLISH
+        );
 
-        SimpleMailMessage mailMessage = new SimpleMailMessage();
+        String mailSubject = messageSource.getMessage(
+                "project.messages.mail.claimRewardSubject",
+                null,
+                Locale.ENGLISH
+        );
 
-        String mailBody = properties.getProperty("project.messages.mail.claimRewardBody");
-        String mailSubject = properties.getProperty("project.messages.mail.claimRewardSubject");
-
-        mailMessage.setFrom(SENDER_EMAIL);
-        mailMessage.setTo(user.getEmail());
-        mailMessage.setText(mailBody + "\n\n" + reward.getName() + "\n" + reward.getDescription());
-        mailMessage.setSubject(mailSubject);
-
-        mailSender.send(mailMessage);
+        emailService.sendEmail(user.getEmail(), mailSubject, mailBody);
 
     }
 
