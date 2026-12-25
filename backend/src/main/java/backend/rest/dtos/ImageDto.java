@@ -8,17 +8,14 @@ public class ImageDto {
 
     public interface AllValidations {}
 
-    private Long id;
-    private String title;
-    private String description;
-    private String location;
-    private byte[] imgFile;
-    private LocalDateTime date;
-    private Boolean hidden;
-    private Long userId;
-
-    public ImageDto() {
-    }
+    private final Long id;
+    private final String title;
+    private final String description;
+    private final String location;
+    private final byte[] imgFile;
+    private final LocalDateTime date;
+    private final Boolean hidden;
+    private final Long userId;
 
     public ImageDto(Long id, String title, String description, String location, byte[] imgFile, LocalDateTime date,
                     Boolean hidden, Long userId) {
@@ -36,34 +33,18 @@ public class ImageDto {
         return id;
     }
 
-    public void setId(Long id) {
-        this.id = id;
-    }
-
     @NotNull(groups={ImageDto.AllValidations.class})
     @Size(min=1, max=60, groups={ImageDto.AllValidations.class})
     public String getTitle() {
         return title;
     }
 
-    public void setTitle(String title) {
-        this.title = title;
-    }
-
     public String getDescription() {
         return description;
     }
 
-    public void setDescription(String description) {
-        this.description = description;
-    }
-
     public String getLocation() {
         return location;
-    }
-
-    public void setLocation(String location) {
-        this.location = location;
     }
 
     @NotNull(groups={UserDto.AllValidations.class})
@@ -71,25 +52,13 @@ public class ImageDto {
         return imgFile;
     }
 
-    public void setImgFile(byte[] imgFile) {
-        this.imgFile = imgFile;
-    }
-
     @NotNull(groups={UserDto.AllValidations.class})
     public LocalDateTime getDate() {
         return date;
     }
 
-    public void setDate(LocalDateTime date) {
-        this.date = date;
-    }
-
     public Boolean getHidden() {
         return hidden;
-    }
-
-    public void setHidden(Boolean hidden) {
-        this.hidden = hidden;
     }
 
     @NotNull(groups={UserDto.AllValidations.class})
@@ -97,7 +66,4 @@ public class ImageDto {
         return userId;
     }
 
-    public void setUserId(Long userId) {
-        this.userId = userId;
-    }
 }

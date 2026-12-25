@@ -2,12 +2,9 @@ package backend.rest.dtos;
 
 public class CategoryDto {
 
-    private Long id;
-    private String name;
-    private Boolean active;
-
-    public CategoryDto() {
-    }
+    private final Long id;
+    private final String name;
+    private final Boolean active;
 
     public CategoryDto(Long id, String name, Boolean active) {
         this.id = id;
@@ -19,23 +16,12 @@ public class CategoryDto {
         return id;
     }
 
-    public void setId(Long id) {
-        this.id = id;
-    }
-
     public String getName() {
         return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
     }
 
     public Boolean getActive() {
         return active;
     }
 
-    public void setActive(Boolean active) {
-        this.active = active;
-    }
 }
