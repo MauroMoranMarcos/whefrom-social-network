@@ -1,5 +1,6 @@
 package backend.model.services;
 
+import backend.model.daos.*;
 import backend.model.entities.*;
 import backend.model.exceptions.*;
 import backend.model.services.emails.EmailService;
@@ -7,7 +8,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.MessageSource;
 import org.springframework.data.domain.Slice;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

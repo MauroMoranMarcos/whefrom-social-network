@@ -1,5 +1,9 @@
 package backend.test.model.services;
 
+import backend.model.daos.CategoryDao;
+import backend.model.daos.ImageReportDao;
+import backend.model.daos.UserPenaltyDao;
+import backend.model.daos.UserReportDao;
 import backend.model.entities.*;
 
 import backend.model.exceptions.*;

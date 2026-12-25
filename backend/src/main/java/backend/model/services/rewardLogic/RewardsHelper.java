@@ -1,5 +1,6 @@
 package backend.model.services.rewardLogic;
 
+import backend.model.daos.RewardClaimedDao;
 import backend.model.entities.*;
 import backend.model.exceptions.HiddenImageException;
 import backend.model.exceptions.InstanceNotFoundException;

@@ -1,5 +1,9 @@
 package backend.test.model.services;
 
+import backend.model.daos.FollowDao;
+import backend.model.daos.FollowRequestDao;
+import backend.model.daos.UserDao;
+import backend.model.daos.UserReportDao;
 import backend.model.entities.*;
 import backend.model.exceptions.*;
 import backend.model.services.Block;
@@ -12,7 +16,6 @@ import org.springframework.context.event.EventListener;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;

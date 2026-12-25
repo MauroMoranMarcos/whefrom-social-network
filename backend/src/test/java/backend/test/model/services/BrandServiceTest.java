@@ -1,5 +1,9 @@
 package backend.test.model.services;
 
+import backend.model.daos.CategoryDao;
+import backend.model.daos.RewardClaimedDao;
+import backend.model.daos.RewardDao;
+import backend.model.daos.UserDao;
 import backend.model.entities.*;
 import backend.model.exceptions.*;
 import backend.model.services.Block;
@@ -14,7 +18,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.*;
