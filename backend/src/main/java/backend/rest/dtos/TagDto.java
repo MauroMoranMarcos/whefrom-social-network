@@ -5,17 +5,14 @@ import javax.validation.constraints.Size;
 
 public class TagDto {
 
-    private Long id;
-    private String name;
-    private String link;
-    private int coordinateX;
-    private int coordinateY;
-    private Long categoryId;
-    private Long imageId;
-    private Long brandId;
-
-    public TagDto() {
-    }
+    private final Long id;
+    private final String name;
+    private final String link;
+    private final int coordinateX;
+    private final int coordinateY;
+    private final Long categoryId;
+    private final Long imageId;
+    private final Long brandId;
 
     public TagDto(Long id, String name, String link, int coordinateX, int coordinateY, Long categoryId, Long imageId, Long brandId) {
         this.id = id;
@@ -32,18 +29,10 @@ public class TagDto {
         return id;
     }
 
-    public void setId(Long id) {
-        this.id = id;
-    }
-
     @NotNull
     @Size(min = 1, max = 60)
     public String getName() {
         return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
     }
 
     @NotNull
@@ -52,17 +41,9 @@ public class TagDto {
         return link;
     }
 
-    public void setLink(String link) {
-        this.link = link;
-    }
-
     @NotNull
     public int getCoordinateX() {
         return coordinateX;
-    }
-
-    public void setCoordinateX(int coordinateX) {
-        this.coordinateX = coordinateX;
     }
 
     @NotNull
@@ -70,17 +51,9 @@ public class TagDto {
         return coordinateY;
     }
 
-    public void setCoordinateY(int coordinateY) {
-        this.coordinateY = coordinateY;
-    }
-
     @NotNull
     public Long getCategoryId() {
         return categoryId;
-    }
-
-    public void setCategoryId(Long categoryId) {
-        this.categoryId = categoryId;
     }
 
     @NotNull
@@ -88,15 +61,8 @@ public class TagDto {
         return imageId;
     }
 
-    public void setImageId(Long imageId) {
-        this.imageId = imageId;
-    }
-
     public Long getBrandId() {
         return brandId;
     }
 
-    public void setBrandId(Long brandId) {
-        this.brandId = brandId;
-    }
 }
