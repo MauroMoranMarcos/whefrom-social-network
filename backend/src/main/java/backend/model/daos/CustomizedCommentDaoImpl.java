@@ -50,15 +50,14 @@ public class CustomizedCommentDaoImpl implements CustomizedCommentDao {
 
         Query query = entityManager.createQuery(queryString).setFirstResult(page * size).setMaxResults(size + 1);
 
-        if (commentId != null) {
-            query.setParameter("commentId", commentId);
-        }
+        query.setParameter("commentId", commentId);
 
         List<Comment> comments = query.getResultList();
-        boolean hasNext = comments.size() == (size+1);
+
+        boolean hasNext = comments.size() == size + 1;
 
         if (hasNext) {
-            comments.remove(comments.size()-1);
+            comments.remove(comments.size() - 1);
         }
 
         return new SliceImpl<>(comments, PageRequest.of(page, size), hasNext);
