@@ -30,15 +30,14 @@ public class CustomizedFollowDaoImpl implements CustomizedFollowDao {
 
         Query query = entityManager.createQuery(queryString).setFirstResult(page * size).setMaxResults(size + 1);
 
-        if (userId != null) {
-            query.setParameter("userId", userId);
-        }
+        query.setParameter("userId", userId);
 
         List<User> followers = query.getResultList();
-        boolean hasNext = followers.size() == (size+1);
+
+        boolean hasNext = followers.size() == size + 1;
 
         if (hasNext) {
-            followers.remove(followers.size()-1);
+            followers.remove(followers.size() - 1);
         }
 
         return new SliceImpl<>(followers, PageRequest.of(page, size), hasNext);
@@ -58,15 +57,14 @@ public class CustomizedFollowDaoImpl implements CustomizedFollowDao {
 
         Query query = entityManager.createQuery(queryString).setFirstResult(page * size).setMaxResults(size + 1);
 
-        if (userId != null) {
-            query.setParameter("userId", userId);
-        }
+        query.setParameter("userId", userId);
 
         List<User> followers = query.getResultList();
-        boolean hasNext = followers.size() == (size+1);
+
+        boolean hasNext = followers.size() == size + 1;
 
         if (hasNext) {
-            followers.remove(followers.size()-1);
+            followers.remove(followers.size() - 1);
         }
 
         return new SliceImpl<>(followers, PageRequest.of(page, size), hasNext);
