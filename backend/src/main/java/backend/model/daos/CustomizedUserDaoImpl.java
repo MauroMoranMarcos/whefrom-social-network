@@ -29,25 +29,38 @@ public class CustomizedUserDaoImpl implements CustomizedUserDao {
     public Slice<User> find(String text, Boolean onlyBrands, int page, int size) {
 
         String[] tokens = getTokens(text);
-        String queryString;
 
-        if (!onlyBrands) {
-            queryString = "SELECT u FROM User u WHERE u.role != 2 ";
+        String queryString = getInitialQueryString(onlyBrands);
 
-            if (tokens.length > 0) {
-                queryString += "AND ";
-            }
-        } else {
-            queryString = "SELECT u FROM User u WHERE u.role = 1 ";
+        queryString += addQueryKeywords(tokens);
 
-            if (tokens.length > 0) {
-                queryString += "AND ";
-            }
+        queryString += addOrderBy(onlyBrands);
+
+        Query query = entityManager.createQuery(queryString).setFirstResult(page * size).setMaxResults(size + 1);
+
+        for (int i = 0; i < tokens.length; i++) {
+            query.setParameter("token" + i, '%' + tokens[i] + '%');
         }
 
-        if (tokens.length != 0) {
+        List<User> users = query.getResultList();
 
-            queryString += "(";
+        boolean hasNext = users.size() == size + 1;
+
+        if (hasNext) {
+            users.remove(users.size() - 1);
+        }
+
+        return new SliceImpl<>(users, PageRequest.of(page, size), hasNext);
+
+    }
+
+    private static String addQueryKeywords(String[] tokens) {
+
+        String queryString = "";
+
+        if (tokens.length > 0) {
+
+            queryString += "AND (";
 
             for (int i = 0; i < tokens.length - 1; i++) {
                 queryString += "LOWER(u.userName) LIKE LOWER(:token" + i + ") ";
@@ -60,28 +73,23 @@ public class CustomizedUserDaoImpl implements CustomizedUserDao {
 
         }
 
+        return queryString;
+
+    }
+
+    private static String addOrderBy(Boolean onlyBrands) {
+
         if (onlyBrands) {
-            queryString += " ORDER BY u.verified DESC";
+            return " ORDER BY u.verified DESC";
         } else {
-            queryString += " ORDER BY u.userName";
+            return " ORDER BY u.userName";
         }
 
-        Query query = entityManager.createQuery(queryString).setFirstResult(page * size).setMaxResults(size + 1);
+    }
 
-        if (tokens.length != 0) {
-            for (int i = 0; i < tokens.length; i++) {
-                query.setParameter("token" + i, '%' + tokens[i] + '%');
-            }
-        }
+    private static String getInitialQueryString(Boolean onlyBrands) {
 
-        List<User> users = query.getResultList();
-        boolean hasNext = users.size() == (size + 1);
-
-        if (hasNext) {
-            users.remove(users.size() - 1);
-        }
-
-        return new SliceImpl<>(users, PageRequest.of(page, size), hasNext);
+        return "SELECT u FROM User u WHERE u.role " + (onlyBrands ? "= 1" : "!= 2");
 
     }
 }
