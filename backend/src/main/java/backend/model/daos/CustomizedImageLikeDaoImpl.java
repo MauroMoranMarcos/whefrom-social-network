@@ -23,23 +23,18 @@ public class CustomizedImageLikeDaoImpl implements CustomizedImageLikeDao {
 
         String queryString = "SELECT i FROM ImageLike il JOIN Image i on il.image.id = i.id WHERE il.user.id = :userId";
 
-        if (dateDesc != null && dateDesc) {
-            queryString += " ORDER BY il.date DESC";
-        } else if (dateDesc != null) {
-            queryString += " ORDER BY il.date ASC";
-        }
+        queryString += addOrderBy(dateDesc, queryString);
 
         Query query = entityManager.createQuery(queryString).setFirstResult(page * size).setMaxResults(size + 1);
 
-        if (userId != null) {
-            query.setParameter("userId", userId);
-        }
+        query.setParameter("userId", userId);
 
         List<Image> images = query.getResultList();
-        boolean hasNext = images.size() == (size+1);
+
+        boolean hasNext = images.size() == size + 1;
 
         if (hasNext) {
-            images.remove(images.size()-1);
+            images.remove(images.size() - 1);
         }
 
         return new SliceImpl<>(images, PageRequest.of(page, size), hasNext);
@@ -51,20 +46,15 @@ public class CustomizedImageLikeDaoImpl implements CustomizedImageLikeDao {
 
         String queryString = "SELECT u FROM ImageLike il JOIN User u on il.user.id = u.id WHERE il.image.id = :imageId";
 
-        if (dateDesc != null && dateDesc) {
-            queryString += " ORDER BY il.date DESC";
-        } else if (dateDesc != null) {
-            queryString += " ORDER BY il.date ASC";
-        }
+        queryString += addOrderBy(dateDesc, queryString);
 
         Query query = entityManager.createQuery(queryString).setFirstResult(page * size).setMaxResults(size + 1);
 
-        if (imageId != null) {
-            query.setParameter("imageId", imageId);
-        }
+        query.setParameter("imageId", imageId);
 
         List<User> users = query.getResultList();
-        boolean hasNext = users.size() == (size+1);
+
+        boolean hasNext = users.size() == size + 1;
 
         if (hasNext) {
             users.remove(users.size()-1);
@@ -73,4 +63,16 @@ public class CustomizedImageLikeDaoImpl implements CustomizedImageLikeDao {
         return new SliceImpl<>(users, PageRequest.of(page, size), hasNext);
 
     }
+
+    private static String addOrderBy(Boolean dateDesc, String queryString) {
+
+        if (dateDesc != null && dateDesc) {
+            return " ORDER BY il.date DESC";
+        } else if (dateDesc != null) {
+            return " ORDER BY il.date ASC";
+        }
+
+        return "";
+    }
+
 }
