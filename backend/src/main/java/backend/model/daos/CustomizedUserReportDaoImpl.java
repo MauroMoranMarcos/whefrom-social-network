@@ -27,7 +27,8 @@ public class CustomizedUserReportDaoImpl implements CustomizedUserReportDao {
         Query query = entityManager.createQuery(queryString).setFirstResult(page * size).setMaxResults(size + 1);
 
         List<Object[]> results = query.getResultList();
-        boolean hasNext = results.size() == (size + 1);
+
+        boolean hasNext = results.size() == size + 1;
 
         if (hasNext) {
             results.remove(results.size() - 1);
