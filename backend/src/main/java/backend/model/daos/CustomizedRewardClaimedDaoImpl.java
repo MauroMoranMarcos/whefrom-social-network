@@ -22,15 +22,14 @@ public class CustomizedRewardClaimedDaoImpl implements CustomizedRewardClaimedDa
 
         Query query = entityManager.createQuery(queryString).setFirstResult(page * size).setMaxResults(size + 1);
 
-        if (rewardId != null) {
-            query.setParameter("rewardId", rewardId);
-        }
+        query.setParameter("rewardId", rewardId);
 
         List<User> users = query.getResultList();
-        boolean hasNext = users.size() == (size+1);
+
+        boolean hasNext = users.size() == size + 1;
 
         if (hasNext) {
-            users.remove(users.size()-1);
+            users.remove(users.size() - 1);
         }
 
         return new SliceImpl<>(users, PageRequest.of(page, size), hasNext);
