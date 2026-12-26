@@ -1,5 +1,9 @@
 package backend.test.model.services;
 
+import backend.model.daos.FollowDao;
+import backend.model.daos.FollowRequestDao;
+import backend.model.daos.UserDao;
+import backend.model.daos.UserReportDao;
 import backend.model.entities.*;
 import backend.model.exceptions.*;
 import backend.model.services.Block;
@@ -12,7 +16,6 @@ import org.springframework.context.event.EventListener;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -52,8 +55,33 @@ public class UserServiceTest {
     byte[] profilePicture = new byte[] {0x12, 0x34, 0x56, 0x78};
 
     private User createUser(String userName) {
-        return new User(userName, "password", "name", "surname", "about", "email@email.com",
-                LocalDate.now().minusYears(19), "111-111-111", profilePicture, User.RoleType.NORMAL_USER);
+        return User.createNew(userName, "password", "name", "surname", "about", "email@email.com",
+                LocalDate.now().minusYears(19), "111-111-111", profilePicture, User.RoleType.NORMAL_USER, "");
+    }
+
+    private User createUser(String userName, LocalDate birthDate) {
+        return User.createNew(userName, "password", "name", "surname", "about", "email@email.com",
+                birthDate, "111-111-111", profilePicture, User.RoleType.NORMAL_USER, "");
+    }
+
+    private User createUser(String userName, String name) {
+        return User.createNew(userName, "password", name, "surname", "about", "email@email.com",
+                LocalDate.now().minusYears(19), "111-111-111", profilePicture, User.RoleType.NORMAL_USER, "");
+    }
+
+    private User createUser(String userName, String name, String email) {
+        return User.createNew(userName, "password", name, "surname", "about", email,
+                LocalDate.now().minusYears(19), "111-111-111", profilePicture, User.RoleType.NORMAL_USER, "");
+    }
+
+    private User createUser(String userName, String name, String email, String verificationCode) {
+        return User.createNew(userName, "password", name, "surname", "about", email,
+                LocalDate.now().minusYears(19), "111-111-111", profilePicture, User.RoleType.NORMAL_USER, verificationCode);
+    }
+
+    private User createUser(String userName, String name, String about, String email, String phoneNumber) {
+        return User.createNew(userName, "password", name, "surname", about, email,
+                LocalDate.now().minusYears(19), phoneNumber, profilePicture, User.RoleType.NORMAL_USER, "");
     }
 
     @Test
@@ -85,8 +113,7 @@ public class UserServiceTest {
     @Test
     public void testSignUpInvalidBirthDate() {
 
-        User user = createUser("user");
-        user.setBirthDate(LocalDate.now().minusYears(15));
+        User user = createUser("user", LocalDate.now().minusYears(15));
 
         assertThrows(InvalidBirthDateException.class, () -> userService.signUp(user));
 
@@ -163,15 +190,10 @@ public class UserServiceTest {
     public void testUpdateProfile() throws InstanceNotFoundException, DuplicateInstanceException,
             InvalidBirthDateException {
 
-        User user = createUser("user");
+        User user = createUser("user", 'X' + "name", 'X' + "about",
+                'X' + "email@email.com", 'X' + "111-111-111");
 
         userService.signUp(user);
-
-        user.setName('X' + user.getName());
-        user.setSurname('X' + user.getSurname());
-        user.setEmail('X' + user.getEmail());
-        user.setPhoneNumber('X' + user.getPhoneNumber());
-        user.setAbout('X' + user.getAbout());
 
         userService.updateProfile(user.getId(), 'X' + user.getName(), 'X' + user.getSurname(),
                 'X' + user.getEmail(), 'X' + user.getPhoneNumber(),
@@ -193,8 +215,7 @@ public class UserServiceTest {
     public void testRestorePassword() throws InstanceNotFoundException, IncorrectLoginException, PermissionException,
             BlockedException, InvalidBirthDateException, DuplicateInstanceException {
 
-        User user = createUser("user");
-        user.setVerificationCode("123456");
+        User user = createUser("user", "name", "email@e.es", "123456");
         userService.signUp(user);
 
         String oldPassword = user.getPassword();
@@ -210,8 +231,7 @@ public class UserServiceTest {
     @Test
     public void testRestorePasswordWithNonExistentEmail() {
 
-        User user = createUser("user");
-        user.setVerificationCode("123456");
+        User user = createUser("user", "name", "email@e.es", "123456");
 
         String oldPassword = user.getPassword();
         String newPassword = 'X' + oldPassword;
@@ -224,8 +244,7 @@ public class UserServiceTest {
     @Test
     public void testRestorePasswordWithWrongVerificationCode() {
 
-        User user = createUser("user");
-        user.setVerificationCode("123456");
+        User user = createUser("user", "name", "email@e.es", "123456");
 
         userDao.save(user);
 
@@ -242,8 +261,7 @@ public class UserServiceTest {
     public void testSendVerificationCode() throws DuplicateInstanceException, EmailNotFoundException,
             IOException, InvalidBirthDateException {
 
-        User user = createUser("user");
-        user.setEmail("mauro.moranm@gmail.com");
+        User user = createUser("user", "name", "mauro.moranm@gmail.com");
 
         userService.signUp(user);
 
@@ -346,8 +364,7 @@ public class UserServiceTest {
         assertTrue(userSettings.getPrivacyPublic());
         assertTrue(userSettings.getNotifyMe());
 
-        userSettings.setPrivacyPublic(false);
-        userSettings.setNotifyMe(false);
+        userSettings.updateUserSettings(false, false);
 
         userService.updateUserSettings(user.getId(), false, false);
 
@@ -384,13 +401,10 @@ public class UserServiceTest {
     @Test
     public void testFindUsersByKeywordsSearchingByName() {
 
-        User user1 = createUser("userCrazy22");
-        user1.setName("Mark");
-        User user2 = createUser("jumper88");
-        user2.setName("Mark");
-        User user3 = createUser("mark_evans999");
-        user3.setName("Mark");
-        User user4 = createUser("userName4");
+        User user1 = createUser("userCrazy22", "Mark");
+        User user2 = createUser("jumper88", "Mark");
+        User user3 = createUser("mark_evans999", "Mark");
+        User user4 = createUser("userName4", "Pepe");
 
         userDao.save(user1);
         userDao.save(user2);
@@ -428,19 +442,14 @@ public class UserServiceTest {
     @Test
     public void testFindBrandsByKeywordsSearchingByName() {
 
-        User user1 = createUser("userCrazy22");
-        user1.setName("Mark");
-        User user2 = createUser("jumper88");
-        user2.setName("Mark");
-        User user3 = createUser("mark_evans999");
-        user3.setName("Mark");
-        User user4 = createUser("userName4");
+        User user1 = createUser("userCrazy22", "Mark");
+        User user2 = createUser("jumper88", "Mark");
+        User user3 = createUser("mark_evans999", "Mark");
+        User user4 = createUser("userName4", "Mark");
 
-        User brand1 = createUser("brand_mark");
-        brand1.setName("Mark");
+        User brand1 = createUser("brand_mark", "Mark");
         brand1.setRole(User.RoleType.BRAND_USER);
-        User brand2 = createUser("mark_the_brand");
-        brand2.setName("Mark");
+        User brand2 = createUser("mark_the_brand", "Mark");
         brand2.setRole(User.RoleType.BRAND_USER);
 
         userDao.save(user1);
@@ -709,7 +718,7 @@ public class UserServiceTest {
         User user1 = createUser("userName1");
         userService.signUp(user1);
 
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("userName2");
         userService.signUp(user2);
@@ -729,7 +738,7 @@ public class UserServiceTest {
         User user1 = createUser("userName1");
         userService.signUp(user1);
 
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("userName2");
         userService.signUp(user2);
@@ -810,7 +819,7 @@ public class UserServiceTest {
         User user1 = createUser("userName1");
         userService.signUp(user1);
 
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("userName2");
         userService.signUp(user2);
@@ -829,7 +838,7 @@ public class UserServiceTest {
         User user1 = createUser("userName1");
         userService.signUp(user1);
 
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("userName2");
         userService.signUp(user2);
@@ -953,7 +962,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("userName2");
         userService.signUp(user2);
 
@@ -968,7 +977,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         assertThrows(InstanceNotFoundException.class, () ->
                 userService.requestFollow(NON_EXISTENT_ID, user1.getId()));
@@ -992,7 +1001,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         assertThrows(PermissionException.class, () ->
                 userService.requestFollow(user1.getId(), user1.getId()));
@@ -1004,11 +1013,11 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("userName2");
         userService.signUp(user2);
 
-        Follow follow = new Follow(LocalDateTime.now(), user2, user1);
+        Follow follow = Follow.createNew(user2, user1);
         followDao.save(follow);
 
         assertThrows(UserAlreadyFollowedException.class, () ->
@@ -1035,7 +1044,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("userName2");
         userService.signUp(user2);
 
@@ -1053,7 +1062,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("userName2");
         userService.signUp(user2);
 
@@ -1073,7 +1082,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         assertThrows(InstanceNotFoundException.class, () ->
                 userService.deleteRequestFollow(NON_EXISTENT_ID, user1.getId()));
@@ -1097,7 +1106,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         assertThrows(PermissionException.class, () ->
                 userService.deleteRequestFollow(user1.getId(), user1.getId()));
@@ -1109,7 +1118,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("userName2");
         userService.signUp(user2);
 
@@ -1124,7 +1133,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("userName2");
         userService.signUp(user2);
         User user3 = createUser("userName3");
@@ -1156,7 +1165,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("userName2");
         userService.signUp(user2);
         User user3 = createUser("userName3");
@@ -1178,7 +1187,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("userName2");
         userService.signUp(user2);
 
@@ -1201,7 +1210,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("userName2");
         userService.signUp(user2);
 
@@ -1219,7 +1228,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("userName2");
         userService.signUp(user2);
 
@@ -1236,7 +1245,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("userName2");
         userService.signUp(user2);
 
@@ -1253,7 +1262,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("userName2");
         userService.signUp(user2);
 
@@ -1274,7 +1283,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("userName2");
         userService.signUp(user2);
 
@@ -1292,7 +1301,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("userName2");
         userService.signUp(user2);
 
@@ -1309,7 +1318,7 @@ public class UserServiceTest {
 
         User user1 = createUser("userName1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("userName2");
         userService.signUp(user2);
 

@@ -1,5 +1,6 @@
 package backend.test.model.services;
 
+import backend.model.daos.*;
 import backend.model.entities.*;
 import backend.model.exceptions.*;
 import backend.model.services.Block;
@@ -67,20 +68,25 @@ public class ImageServiceTest {
     byte[] imgFile = new byte[] {0x12, 0x34, 0x56, 0x78};
 
     private User createUser(String userName) {
-        return new User(userName, "password", "name", "surname", "about", "email@email.com",
-                LocalDate.now().minusYears(19), "111-111-111", profilePicture, User.RoleType.NORMAL_USER);
+        return User.createNew(userName, "password", "name", "surname", "about", "email@email.com",
+                LocalDate.now().minusYears(19), "111-111-111", profilePicture, User.RoleType.NORMAL_USER, "");
+    }
+
+    private User createBrand(String userName) {
+        return User.createNew(userName, "password", "name", "surname", "about", "email@email.com",
+                LocalDate.now().minusYears(19), "111-111-111", profilePicture, User.RoleType.BRAND_USER, "");
     }
 
     private Image imageExample(String title, String description, String location, byte[] imgFile, Long userId) {
-        return new Image(title, description, location, imgFile, LocalDateTime.now(), userDao.findById(userId).get());
+        return Image.createNew(title, description, location, imgFile, userDao.findById(userId).get());
     }
 
     private Category createCategory(String categoryName) {
-        return new Category(categoryName);
+        return Category.createNew(categoryName);
     }
 
-    private Tag tagExample(String name, String link, int coordinateX, int coordinateY, Category category, Image image) {
-        return new Tag(name, link, coordinateX, coordinateY, category, image);
+    private Tag tagExample(String name, String link, int coordinateX, int coordinateY, Category category, Image image, User brand) {
+        return Tag.createNew(name, link, coordinateX, coordinateY, category, image, brand);
     }
 
     @Test
@@ -121,11 +127,7 @@ public class ImageServiceTest {
         userService.signUp(user);
 
         Image image = imageService.uploadImage(
-                "image", "description", "location", imgFile, user.getId());
-
-        image.setTitle('X' + image.getTitle());
-        image.setDescription('X' + image.getDescription());
-        image.setLocation('X' + image.getLocation());
+                "image" + "X", "description" + "X", "location" + "X", imgFile, user.getId());
 
         imageService.updateImage(image.getId(), 'X' + image.getTitle(), 'X' + image.getDescription(),
                 'X' + image.getLocation(), user.getId());
@@ -406,6 +408,7 @@ public class ImageServiceTest {
             InvalidLinkException, SilencedException, InvalidBirthDateException, DuplicateInstanceException {
 
         User user = createUser("userName");
+        User brand = createBrand("brand");
 
         userService.signUp(user);
 
@@ -418,7 +421,7 @@ public class ImageServiceTest {
         Tag tag = imageService.tagImage("tag", "http://www.link.com", 50, 50,
                 category.getId(), image.getId(), 0L, user.getId());
 
-        Tag createdTag = tagExample("tag", "http://www.link.com", 50, 50, category, image);
+        Tag createdTag = tagExample("tag", "http://www.link.com", 50, 50, category, image, brand);
 
         assertEquals(tag.getName(), createdTag.getName());
         assertEquals(tag.getLink(), createdTag.getLink());
@@ -516,7 +519,7 @@ public class ImageServiceTest {
                 user.getId());
 
         Category category = createCategory("category");
-        category.setActive(false);
+        category.deactivate();
         categoryDao.save(category);
 
         assertThrows(CategoryNotActiveException.class, () ->
@@ -564,13 +567,8 @@ public class ImageServiceTest {
         Category category2 = createCategory("category2");
         categoryDao.save(category2);
 
-        Tag tag = imageService.tagImage("tag", "http://www.link.com", 50, 50,
-                category1.getId(), image.getId(), 0L, user.getId());
-
-        tag.setName('X' + tag.getName());
-        tag.setLink("http://www.linkupdated.com");
-        tag.setCategory(category2);
-        tag.setBrand(brand);
+        Tag tag = imageService.tagImage("tag" + "X", "http://www.linkupdated.com", 50, 50,
+                category2.getId(), image.getId(), brand.getId(), user.getId());
 
         imageService.updateTag(tag.getId(), 'X' + tag.getName(), "http://www.linkupdated.com", category2.getId(),
                 brand.getId(), user.getId());
@@ -852,15 +850,19 @@ public class ImageServiceTest {
     public void testFindImagesByKeywords() throws InstanceNotFoundException, InvalidBirthDateException,
             DuplicateInstanceException, SilencedException, PermissionException {
 
-        User user = createUser("user1");
-        userService.signUp(user);
+        User user1 = createUser("user1");
+        userService.signUp(user1);
+        User user2 = createUser("user2");
+        userService.signUp(user2);
+        User user3 = createUser("user3");
+        userService.signUp(user3);
 
         Image image1 = imageService.uploadImage("mountain incredible", "description", "location",
-                imgFile, user.getId());
+                imgFile, user1.getId());
         Image image2 = imageService.uploadImage("mountain amazing", "description", "location",
-                imgFile, user.getId());
+                imgFile, user2.getId());
         Image image3 = imageService.uploadImage("amazing outfit", "description", "location",
-                imgFile, user.getId());
+                imgFile, user3.getId());
 
         Block<Image> expectedBlock1 = new Block<>(Arrays.asList(image2, image1), false);
         Block<Image> expectedBlock2 = new Block<>(Arrays.asList(image3, image2), false);
@@ -875,15 +877,19 @@ public class ImageServiceTest {
             CategoryNotActiveException, InvalidBirthDateException, DuplicateInstanceException, InvalidLinkException,
             SilencedException {
 
-        User user = createUser("user1");
-        userService.signUp(user);
+        User user1 = createUser("user1");
+        userService.signUp(user1);
+        User user2 = createUser("user2");
+        userService.signUp(user2);
+        User user3 = createUser("user3");
+        userService.signUp(user3);
 
         Image image1 = imageService.uploadImage("mountain incredible", "description", "location",
-                imgFile, user.getId());
+                imgFile, user1.getId());
         Image image2 = imageService.uploadImage("amazing outfit", "description", "location",
-                imgFile, user.getId());
+                imgFile, user2.getId());
         Image image3 = imageService.uploadImage("incredible desk", "description", "location",
-                imgFile, user.getId());
+                imgFile, user3.getId());
 
         Category category1 = createCategory("Clothes");
         Category category2 = createCategory("Cars");
@@ -891,16 +897,16 @@ public class ImageServiceTest {
         categoryDao.save(category2);
 
         imageService.tagImage("Audi A8", "http://www.audi.com", 50, 50,
-                category2.getId(), image1.getId(), 0L, user.getId());
+                category2.getId(), image1.getId(), 0L, user1.getId());
         imageService.tagImage("Peugeot 308", "http://www.peugeot.com", 50, 50,
-                category2.getId(), image1.getId(), 0L, user.getId());
+                category2.getId(), image1.getId(), 0L, user1.getId());
         imageService.tagImage("Adidas shirt", "http://www.adidas.com", 50, 50,
-                category1.getId(), image1.getId(), 0L, user.getId());
+                category1.getId(), image1.getId(), 0L, user1.getId());
 
         imageService.tagImage("Nike shorts", "http://www.nike.com", 50, 50,
-                category1.getId(), image2.getId(), 0L, user.getId());
+                category1.getId(), image2.getId(), 0L, user2.getId());
         imageService.tagImage("Rebook shoes", "http://www.rebook.com", 50, 50,
-                category1.getId(), image2.getId(), 0L, user.getId());
+                category1.getId(), image2.getId(), 0L, user2.getId());
 
         Block<Image> expectedBlock1 = new Block<>(List.of(image1), false);
         Block<Image> expectedBlock2 = new Block<>(Arrays.asList(image2, image1), false);
@@ -910,7 +916,7 @@ public class ImageServiceTest {
         assertEquals(expectedBlock2, imageService.findImages(category1.getId(), "", 0, 2));
 
         Tag tag6 = imageService.tagImage("6ixty4our jersey", "http://www.6ixty4our.com", 50, 50,
-                category1.getId(), image3.getId(), 0L, user.getId());
+                category1.getId(), image3.getId(), 0L, user3.getId());
 
         assertEquals(expectedBlock3, imageService.findImages(category1.getId(), "", 0, 3));
 
@@ -920,26 +926,30 @@ public class ImageServiceTest {
     public void testFindImages() throws PermissionException, InstanceNotFoundException, CategoryNotActiveException,
             InvalidBirthDateException, DuplicateInstanceException, InvalidLinkException, SilencedException {
 
-        User user = createUser("user1");
-        userService.signUp(user);
+        User user1 = createUser("user1");
+        userService.signUp(user1);
+        User user2 = createUser("user2");
+        userService.signUp(user2);
+        User user3 = createUser("user3");
+        userService.signUp(user3);
 
         Image image1 = imageService.uploadImage("mountain incredible", "description", "location",
-                imgFile, user.getId());
+                imgFile, user1.getId());
         Image image2 = imageService.uploadImage("incredible outfit", "description", "location",
-                imgFile, user.getId());
+                imgFile, user2.getId());
         imageService.uploadImage("incredible desk", "description", "location",
-                imgFile, user.getId());
+                imgFile, user3.getId());
 
         Category category1 = createCategory("Clothes");
         categoryDao.save(category1);
 
         imageService.tagImage("Adidas shirt", "http://www.adidas.com", 50, 50,
-                category1.getId(), image1.getId(), 0L, user.getId());
+                category1.getId(), image1.getId(), 0L, user1.getId());
 
         imageService.tagImage("Nike shorts", "http://www.nike.com", 50, 50,
-                category1.getId(), image2.getId(), 0L, user.getId());
+                category1.getId(), image2.getId(), 0L, user2.getId());
         imageService.tagImage("Rebook shoes", "http://www.rebook.com", 50, 50,
-                category1.getId(), image2.getId(), 0L, user.getId());
+                category1.getId(), image2.getId(), 0L, user2.getId());
 
         Block<Image> expectedBlock = new Block<>(Arrays.asList(image2, image1), false);
 
@@ -954,16 +964,18 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("user2");
         userService.signUp(user2);
+        User user3 = createUser("user3");
+        userService.signUp(user3);
 
         Image image1 = imageService.uploadImage("mountain incredible", "description", "location",
                 imgFile, user1.getId());
         Image image2 = imageService.uploadImage("incredible outfit", "description", "location",
                 imgFile, user2.getId());
         imageService.uploadImage("incredible desk", "description", "location",
-                imgFile, user2.getId());
+                imgFile, user3.getId());
 
         Category category1 = createCategory("Clothes");
         categoryDao.save(category1);
@@ -1008,7 +1020,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("user2");
         userService.signUp(user2);
 
@@ -1027,7 +1039,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("user2");
         userService.signUp(user2);
 
@@ -1074,7 +1086,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("user2");
         userService.signUp(user2);
 
@@ -1105,7 +1117,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("user2");
         userService.signUp(user2);
 
@@ -1194,7 +1206,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         assertThrows(PermissionException.class, () ->
                 imageService.findImagesByUserId(user1.getId(), 0L, 0, 3));
@@ -1207,7 +1219,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("user2");
         userService.signUp(user2);
 
@@ -1461,7 +1473,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         assertThrows(PermissionException.class, () ->
                 imageService.findImagesLikedByUser(user1.getId(), 0L, false, 0, 3));
@@ -1475,7 +1487,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("user2");
         userService.signUp(user2);
 
@@ -1633,7 +1645,7 @@ public class ImageServiceTest {
         imageService.likeImage(user1.getId(), image1.getId());
         imageService.likeImage(user3.getId(), image1.getId());
 
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         assertThrows(PermissionException.class, () ->
                 imageService.findUsersThatLikedImage(image1.getId(), user2.getId(), false, 0, 0));
@@ -1647,7 +1659,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
         User user2 = createUser("user2");
         userDao.save(user2);
         User user3 = createUser("user3");
@@ -1781,7 +1793,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userDao.save(user2);
@@ -1801,7 +1813,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userDao.save(user2);
@@ -2055,7 +2067,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -2081,7 +2093,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -2254,7 +2266,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -2280,7 +2292,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -2431,7 +2443,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -2460,7 +2472,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -2542,7 +2554,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -2562,7 +2574,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -2642,7 +2654,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -2664,7 +2676,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -2780,7 +2792,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -2806,7 +2818,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -3063,7 +3075,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -3081,7 +3093,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -3223,7 +3235,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -3250,7 +3262,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -3350,7 +3362,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);
@@ -3376,7 +3388,7 @@ public class ImageServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        user1.getUserSettings().setPrivacyPublic(false);
+        user1.getUserSettings().updateUserSettings(false, false);
 
         User user2 = createUser("user2");
         userService.signUp(user2);

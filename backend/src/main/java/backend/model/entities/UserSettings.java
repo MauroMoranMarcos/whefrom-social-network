@@ -12,23 +12,19 @@ public class UserSettings {
     private Boolean showUplImageHelp;
     private User user;
 
-    public UserSettings() {
+    protected UserSettings() {
     }
 
-    public UserSettings(User user) {
+    public static UserSettings createNew(User user) {
+        return new UserSettings(user);
+    }
+
+    private UserSettings(User user) {
         this.user = user;
         this.privacyPublic = true;
         this.notifyMe = true;
         this.showUplRewardHelp = true;
         this.showUplImageHelp = true;
-    }
-
-    public UserSettings(Long id, Boolean privacyPublic, Boolean notifyMe, Boolean showUplRewardHelp, Boolean showUplImageHelp) {
-        this.id = id;
-        this.privacyPublic = privacyPublic;
-        this.notifyMe = notifyMe;
-        this.showUplRewardHelp = showUplRewardHelp;
-        this.showUplImageHelp = showUplImageHelp;
     }
 
     @Id
@@ -41,11 +37,16 @@ public class UserSettings {
         this.id = id;
     }
 
+    public void updateUserSettings(Boolean privacyPublic, Boolean notifyMe) {
+        this.privacyPublic = privacyPublic;
+        this.notifyMe = notifyMe;
+    }
+
     public Boolean getPrivacyPublic() {
         return privacyPublic;
     }
 
-    public void setPrivacyPublic(Boolean privacyPublic) {
+    private void setPrivacyPublic(Boolean privacyPublic) {
         this.privacyPublic = privacyPublic;
     }
 
@@ -53,7 +54,7 @@ public class UserSettings {
         return notifyMe;
     }
 
-    public void setNotifyMe(Boolean notifyMe) {
+    private void setNotifyMe(Boolean notifyMe) {
         this.notifyMe = notifyMe;
     }
 
@@ -61,7 +62,7 @@ public class UserSettings {
         return showUplRewardHelp;
     }
 
-    public void setShowUplRewardHelp(Boolean showUplRewardHelp) {
+    private void setShowUplRewardHelp(Boolean showUplRewardHelp) {
         this.showUplRewardHelp = showUplRewardHelp;
     }
 
@@ -69,8 +70,16 @@ public class UserSettings {
         return showUplImageHelp;
     }
 
-    public void setShowUplImageHelp(Boolean showUplImageHelp) {
+    private void setShowUplImageHelp(Boolean showUplImageHelp) {
         this.showUplImageHelp = showUplImageHelp;
+    }
+
+    public void dontShowAgainUplImageHelp() {
+        this.showUplImageHelp = false;
+    }
+
+    public void dontShowAgainUplRewardHelp() {
+        this.showUplRewardHelp = false;
     }
 
     @OneToOne(optional = false, fetch = FetchType.LAZY)
@@ -79,7 +88,7 @@ public class UserSettings {
         return user;
     }
 
-    public void setUser(User user) {
+    private void setUser(User user) {
         this.user = user;
     }
 }

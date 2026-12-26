@@ -1,5 +1,9 @@
 package backend.test.model.services;
 
+import backend.model.daos.CategoryDao;
+import backend.model.daos.RewardClaimedDao;
+import backend.model.daos.RewardDao;
+import backend.model.daos.UserDao;
 import backend.model.entities.*;
 import backend.model.exceptions.*;
 import backend.model.services.Block;
@@ -14,7 +18,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -54,22 +57,22 @@ public class BrandServiceTest {
     byte[] imgFile = new byte[] {0x12, 0x34, 0x56, 0x78};
 
     private User createUser(String userName) {
-        return new User(userName, "password", "brandName", "about", "email@email.com",
-                "111-111-111", profilePicture, User.RoleType.BRAND_USER);
+        return User.createNew(userName, "password", "brandName", "surname", "about", "email@email.com",
+                LocalDate.now().minusYears(19), "111-111-111", profilePicture, User.RoleType.BRAND_USER, "");
     }
 
     private User createNormalUser(String userName) {
-        return new User(userName, "password", "name", "surname", "about", "email@email.com",
-                LocalDate.now().minusYears(19), "111-111-111", profilePicture, User.RoleType.NORMAL_USER);
+        return User.createNew(userName, "password", "name", "surname", "about", "email@email.com",
+                LocalDate.now().minusYears(20), "111-111-111", profilePicture, User.RoleType.NORMAL_USER, "");
     }
 
-    private Reward rewardExample(String name, String description, Long pointsCost, Long stock, byte[] imgFile, Long brandId) {
-        return new Reward(name, description, LocalDateTime.now(), LocalDate.now().plusYears(1), pointsCost,
-                stock, imgFile, false, userDao.findById(brandId).get());
+    private Reward rewardExample(String name, String description, Long pointsCost, Long publicationsNeeded, Long stock, byte[] imgFile, Long brandId) {
+        return Reward.createNew(name, description, LocalDate.now().plusYears(1), pointsCost, publicationsNeeded,
+                stock, imgFile, userDao.findById(brandId).get());
     }
 
     private Category createCategory(String categoryName) {
-        return new Category(categoryName);
+        return Category.createNew(categoryName);
     }
 
     @Test
@@ -138,13 +141,13 @@ public class BrandServiceTest {
             BrandNotVerifiedException {
 
         User brand = createUser("brand");
-
+        brand.verify();
         userDao.save(brand);
 
         Reward reward = brandService.uploadReward("name", "description",
                 LocalDate.now().plusYears(1), 1000L, 0L, 50L, imgFile, brand.getId());
 
-        Reward createdReward = rewardExample("name", "description", 1000L, 50L, imgFile,
+        Reward createdReward = rewardExample("name", "description", 1000L, 0L, 50L, imgFile,
                 brand.getId());
 
         assertEquals(reward.getName(), createdReward.getName());
@@ -184,6 +187,7 @@ public class BrandServiceTest {
     public void testUploadRewardWithInvalidEndDate() {
 
         User brand = createUser("brand");
+        brand.verify();
         userDao.save(brand);
 
         assertThrows(InvalidEndDateException.class, () ->
@@ -197,7 +201,7 @@ public class BrandServiceTest {
             InvalidEndDateException, BrandNotVerifiedException {
 
         User brand = createUser("brand");
-
+        brand.verify();
         userDao.save(brand);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
@@ -228,7 +232,7 @@ public class BrandServiceTest {
             InvalidEndDateException, BrandNotVerifiedException {
 
         User brand = createUser("brand");
-
+        brand.verify();
         userDao.save(brand);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
@@ -243,6 +247,7 @@ public class BrandServiceTest {
             InvalidEndDateException, BrandNotVerifiedException {
 
         User brand1 = createUser("brand1");
+        brand1.verify();
         userDao.save(brand1);
         User brand2 = createUser("brand2");
         userDao.save(brand2);
@@ -260,6 +265,7 @@ public class BrandServiceTest {
             RewardAlreadyHiddenException, InvalidEndDateException, BrandNotVerifiedException {
 
         User brand = createUser("brand");
+        brand.verify();
         userDao.save(brand);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
@@ -277,6 +283,7 @@ public class BrandServiceTest {
             InvalidEndDateException, BrandNotVerifiedException {
 
         User brand = createUser("brand");
+        brand.verify();
         userDao.save(brand);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
@@ -294,6 +301,7 @@ public class BrandServiceTest {
             RewardNotHiddenException, InvalidEndDateException, BrandNotVerifiedException {
 
         User brand = createUser("brand");
+        brand.verify();
         userDao.save(brand);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
@@ -327,6 +335,7 @@ public class BrandServiceTest {
             RewardAlreadyHiddenException, InvalidEndDateException, BrandNotVerifiedException {
 
         User brand = createUser("brand");
+        brand.verify();
         userDao.save(brand);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
@@ -343,6 +352,7 @@ public class BrandServiceTest {
             RewardAlreadyHiddenException, InvalidEndDateException, BrandNotVerifiedException {
 
         User brand1 = createUser("brand1");
+        brand1.verify();
         userDao.save(brand1);
         User brand2 = createUser("brand2");
         userDao.save(brand2);
@@ -361,6 +371,7 @@ public class BrandServiceTest {
     public void testShowRewardNotHidden() throws InstanceNotFoundException, PermissionException, InvalidEndDateException, BrandNotVerifiedException {
 
         User brand = createUser("brand");
+        brand.verify();
         userDao.save(brand);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
@@ -376,6 +387,7 @@ public class BrandServiceTest {
             RewardAlreadyHiddenException, InvalidEndDateException, BrandNotVerifiedException {
 
         User brand = createUser("brand");
+        brand.verify();
         userDao.save(brand);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
@@ -395,6 +407,7 @@ public class BrandServiceTest {
             BrandNotVerifiedException {
 
         User brand = createUser("brand");
+        brand.verify();
         userDao.save(brand);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
@@ -422,6 +435,7 @@ public class BrandServiceTest {
             InvalidEndDateException, BrandNotVerifiedException {
 
         User brand = createUser("brand");
+        brand.verify();
         userDao.save(brand);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
@@ -437,6 +451,7 @@ public class BrandServiceTest {
             InvalidEndDateException, BrandNotVerifiedException {
 
         User brand1 = createUser("brand1");
+        brand1.verify();
         userDao.save(brand1);
         User brand2 = createUser("brand2");
         userDao.save(brand2);
@@ -454,6 +469,7 @@ public class BrandServiceTest {
             InvalidEndDateException, BrandNotVerifiedException {
 
         User brand = createUser("brand");
+        brand.verify();
         userDao.save(brand);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
@@ -471,6 +487,7 @@ public class BrandServiceTest {
             InvalidEndDateException, BrandNotVerifiedException {
 
         User brand = createUser("brand");
+        brand.verify();
         userDao.save(brand);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
@@ -492,6 +509,7 @@ public class BrandServiceTest {
             RewardAlreadyHiddenException, InvalidEndDateException, BrandNotVerifiedException {
 
         User brand = createUser("brand");
+        brand.verify();
         userDao.save(brand);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
@@ -509,6 +527,7 @@ public class BrandServiceTest {
             RewardAlreadyHiddenException, InvalidEndDateException, BrandNotVerifiedException {
 
         User brand = createUser("brand");
+        brand.verify();
         userDao.save(brand);
 
         User user = createUser("user");
@@ -530,6 +549,7 @@ public class BrandServiceTest {
             HiddenRewardException, RewardAlreadyHiddenException, InvalidEndDateException, BrandNotVerifiedException {
 
         User brand = createUser("brand");
+        brand.verify();
         userDao.save(brand);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
@@ -547,15 +567,17 @@ public class BrandServiceTest {
             RewardNotClaimableException, IOException, HiddenImageException, InvalidEndDateException, BrandNotVerifiedException {
 
         User brand1 = createUser("brand1");
+        brand1.verify();
         userDao.save(brand1);
         User brand2 = createUser("brand2");
+        brand2.verify();
         userDao.save(brand2);
         User user = createNormalUser("user");
         userService.signUp(user);
-        user.getUserPoints().setPoints(100000L);
+        user.getUserPoints().addPoints(100000L);
         User user2 = createNormalUser("user2");
         userService.signUp(user2);
-        user2.getUserPoints().setPoints(1501L);
+        user2.getUserPoints().addPoints(1501L);
 
         Reward reward1 = brandService.uploadReward("name1", "description1", LocalDate.now().plusYears(1),
                 1000L, 0L, 501L, imgFile, brand1.getId());
@@ -586,7 +608,7 @@ public class BrandServiceTest {
         assertEquals(expectedBlockStockAsc, brandService.findRewards(
                 0L, 0L, "STOCK_ASC", false, 0, 3));
 
-        reward3.setStock(0L);
+        reward3.removeAllStock();
         Block<Reward> expectedBlockStockAscOnlyInStock = new Block<>(Arrays.asList(reward1, reward2), false);
 
         assertEquals(expectedBlockStockAscOnlyInStock, brandService.findRewards(
@@ -607,12 +629,14 @@ public class BrandServiceTest {
             RewardNotClaimableException, IOException, HiddenImageException, InvalidEndDateException, BrandNotVerifiedException {
 
         User brand1 = createUser("brand1");
+        brand1.verify();
         userDao.save(brand1);
         User brand2 = createUser("brand2");
+        brand2.verify();
         userDao.save(brand2);
         User user = createNormalUser("user");
         userService.signUp(user);
-        user.getUserPoints().setPoints(1502L);
+        user.getUserPoints().addPoints(1502L);
 
         Reward reward1 = brandService.uploadReward("name1", "description1", LocalDate.now().plusYears(1),
                 1000L, 0L, 501L, imgFile, brand1.getId());
@@ -655,8 +679,10 @@ public class BrandServiceTest {
             RewardAlreadyHiddenException, InvalidEndDateException, HiddenImageException, BrandNotVerifiedException {
 
         User brand1 = createUser("brand1");
+        brand1.verify();
         userDao.save(brand1);
         User brand2 = createUser("brand2");
+        brand2.verify();
         userDao.save(brand2);
 
         Reward reward1 = brandService.uploadReward("name1", "description1", LocalDate.now().plusYears(1),
@@ -734,10 +760,11 @@ public class BrandServiceTest {
             HiddenImageException, InvalidEndDateException, BrandNotVerifiedException {
 
         User brand = createUser("brand");
+        brand.verify();
         userService.signUp(brand);
         User user = createNormalUser("user");
         userService.signUp(user);
-        user.getUserPoints().setPoints(2000L);
+        user.getUserPoints().addPoints(2000L);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
                 1000L, 0L, 50L, imgFile, brand.getId());
@@ -757,6 +784,7 @@ public class BrandServiceTest {
             InvalidBirthDateException, DuplicateInstanceException, InvalidEndDateException, BrandNotVerifiedException {
 
         User brand = createUser("brand");
+        brand.verify();
         userService.signUp(brand);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
@@ -783,10 +811,11 @@ public class BrandServiceTest {
             InvalidBirthDateException, DuplicateInstanceException, InvalidEndDateException, BrandNotVerifiedException {
 
         User brand = createUser("brand");
+        brand.verify();
         userService.signUp(brand);
         User user = createNormalUser("user");
         userService.signUp(user);
-        user.getUserPoints().setPoints(500L);
+        user.getUserPoints().addPoints(500L);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
                 1000L, 0L, 50L, imgFile, brand.getId());
@@ -802,9 +831,10 @@ public class BrandServiceTest {
 
         User brand = createUser("brand");
         userService.signUp(brand);
+        brand.verify();
         User user = createNormalUser("user");
         userService.signUp(user);
-        user.getUserPoints().setPoints(2000L);
+        user.getUserPoints().addPoints(2000L);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
                 1000L, 0L, 0L, imgFile, brand.getId());
@@ -821,9 +851,10 @@ public class BrandServiceTest {
 
         User brand = createUser("brand");
         userService.signUp(brand);
+        brand.verify();
         User user = createNormalUser("user");
         userService.signUp(user);
-        user.getUserPoints().setPoints(2000L);
+        user.getUserPoints().addPoints(2000L);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
                 1000L, 0L, 50L, imgFile, brand.getId());
@@ -841,10 +872,11 @@ public class BrandServiceTest {
             DuplicateInstanceException, IOException, HiddenImageException, InvalidEndDateException, BrandNotVerifiedException {
 
         User brand = createUser("brand");
+        brand.verify();
         userService.signUp(brand);
         User user = createNormalUser("user");
         userService.signUp(user);
-        user.getUserPoints().setPoints(2000L);
+        user.getUserPoints().addPoints(2000L);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
                 1000L, 0L, 50L, imgFile, brand.getId());
@@ -863,16 +895,19 @@ public class BrandServiceTest {
             InvalidLinkException, InvalidEndDateException, SilencedException, BrandNotVerifiedException {
 
         User brand = createUser("brand");
+        brand.verify();
         userService.signUp(brand);
         User user = createNormalUser("user");
         userService.signUp(user);
-        user.getUserPoints().setPoints(2000L);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
                 1000L, 2L, 50L, imgFile, brand.getId());
 
         Image image1 = imageService.uploadImage("title1", "description1", "location1", imgFile,
                 user.getId());
+
+        user.getUserPoints().resetPublishedToday();
+
         Image image2 = imageService.uploadImage("title2", "description2", "location2", imgFile,
                 user.getId());
 
@@ -888,6 +923,8 @@ public class BrandServiceTest {
 
         assertFalse(rewardClaimedDao.existsByUserAndReward(user, reward));
 
+        user.getUserPoints().addPoints(2000L);
+
         brandService.claimReward(user.getId(), reward.getId());
 
         assertEquals(1000L, user.getUserPoints().getPoints());
@@ -902,10 +939,11 @@ public class BrandServiceTest {
             InvalidEndDateException, SilencedException, BrandNotVerifiedException {
 
         User brand = createUser("brand");
+        brand.verify();
         userService.signUp(brand);
         User user = createNormalUser("user");
         userService.signUp(user);
-        user.getUserPoints().setPoints(2000L);
+        user.getUserPoints().addPoints(2000L);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
                 1000L, 2L, 50L, imgFile, brand.getId());
@@ -930,15 +968,16 @@ public class BrandServiceTest {
             RewardNotClaimableException, IOException, InvalidEndDateException, InterruptedException, BrandNotVerifiedException {
 
         User brand = createUser("brand");
+        brand.verify();
         userService.signUp(brand);
         User user = createNormalUser("user");
         userService.signUp(user);
-        user.getUserPoints().setPoints(2000L);
+        user.getUserPoints().addPoints(2000L);
 
         Reward reward1 = brandService.uploadReward("name", "description", LocalDate.now(),
                 1000L, 0L, 50L, imgFile, brand.getId());
 
-        reward1.setEndDate(LocalDate.now().minusDays(1));
+        reward1.hide();
 
         Reward reward2 = brandService.uploadReward("name", "description", LocalDate.now(),
                 1000L, 0L, 50L, imgFile, brand.getId());
@@ -956,10 +995,11 @@ public class BrandServiceTest {
             DuplicateInstanceException, IOException, HiddenImageException, InvalidEndDateException, BrandNotVerifiedException {
 
         User brand = createUser("brand");
+        brand.verify();
         userService.signUp(brand);
         User user = createNormalUser("user");
         userService.signUp(user);
-        user.getUserPoints().setPoints(2000L);
+        user.getUserPoints().addPoints(2000L);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
                 1000L, 0L, 50L, imgFile, brand.getId());
@@ -977,6 +1017,7 @@ public class BrandServiceTest {
             InvalidBirthDateException, DuplicateInstanceException, InvalidEndDateException, BrandNotVerifiedException {
 
         User brand = createUser("brand");
+        brand.verify();
         userService.signUp(brand);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
@@ -1005,16 +1046,17 @@ public class BrandServiceTest {
             IOException, HiddenImageException, InvalidEndDateException, BrandNotVerifiedException {
 
         User brand = createUser("brand");
+        brand.verify();
         userService.signUp(brand);
         User user1 = createNormalUser("user1");
         userService.signUp(user1);
-        user1.getUserPoints().setPoints(10000L);
+        user1.getUserPoints().addPoints(10000L);
         User user2 = createNormalUser("user2");
         userService.signUp(user2);
-        user2.getUserPoints().setPoints(10000L);
+        user2.getUserPoints().addPoints(10000L);
         User user3 = createNormalUser("user3");
         userService.signUp(user3);
-        user3.getUserPoints().setPoints(10000L);
+        user3.getUserPoints().addPoints(10000L);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
                 1000L, 0L, 50L, imgFile, brand.getId());
@@ -1048,6 +1090,7 @@ public class BrandServiceTest {
             BrandNotVerifiedException {
 
         User brand = createUser("brand");
+        brand.verify();
         userService.signUp(brand);
 
         Reward reward = brandService.uploadReward("name", "description", LocalDate.now().plusYears(1),
@@ -1076,6 +1119,7 @@ public class BrandServiceTest {
             BrandNotVerifiedException {
 
         User brand = createUser("brand");
+        brand.verify();
         userService.signUp(brand);
         User user1 = createNormalUser("user1");
         userService.signUp(user1);
@@ -1099,13 +1143,18 @@ public class BrandServiceTest {
         userService.signUp(brand2);
         User user = createUser("user");
         user.setRole(User.RoleType.NORMAL_USER);
-        user.setBirthDate(LocalDate.now().minusYears(20));
         userService.signUp(user);
 
         Image image1 = imageService.uploadImage(
                 "title1", "description1", "location1", imgFile, user.getId());
+
+        user.getUserPoints().resetPublishedToday();
+
         Image image2 = imageService.uploadImage(
                 "title2", "description2", "location2", imgFile, user.getId());
+
+        user.getUserPoints().resetPublishedToday();
+
         Image image3 = imageService.uploadImage(
                 "title3", "description3", "location3", imgFile, user.getId());
 
@@ -1144,7 +1193,6 @@ public class BrandServiceTest {
 
         User user = createUser("user");
         user.setRole(User.RoleType.NORMAL_USER);
-        user.setBirthDate(LocalDate.now().minusYears(20));
         userService.signUp(user);
 
         assertThrows(InstanceNotFoundException.class, () ->

@@ -4,9 +4,9 @@ import java.time.LocalDate;
 
 public class UserPenaltyDto {
 
-    private Long id;
-    private LocalDate silencedUntil;
-    private LocalDate blockedUntil;
+    private final Long id;
+    private final LocalDate silencedUntil;
+    private final LocalDate blockedUntil;
 
     public UserPenaltyDto(Long id, LocalDate silencedUntil, LocalDate blockedUntil) {
         this.id = id;
@@ -18,23 +18,12 @@ public class UserPenaltyDto {
         return id;
     }
 
-    public void setId(Long id) {
-        this.id = id;
-    }
-
     public LocalDate getSilencedUntil() {
         return silencedUntil;
-    }
-
-    public void setSilencedUntil(LocalDate silencedUntil) {
-        this.silencedUntil = silencedUntil;
     }
 
     public LocalDate getBlockedUntil() {
         return blockedUntil;
     }
 
-    public void setBlockedUntil(LocalDate blockedUntil) {
-        this.blockedUntil = blockedUntil;
-    }
 }

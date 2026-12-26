@@ -15,30 +15,34 @@ public class PointsRegister {
     private TagLike tagLike;
     private Comment comment;
 
-    public PointsRegister() {
+    protected PointsRegister() {
     }
 
-    public PointsRegister(Long id, Long pointsGiven, LocalDateTime date, User user, Follow follow, ImageLike imageLike,
+    public static PointsRegister createNewFollowPointsRegister(Long pointsGiven, User user, Follow follow) {
+        return new PointsRegister(pointsGiven, user, follow, null, null, null);
+    }
+
+    public static PointsRegister createNewImageLikePointsRegister(Long pointsGiven, User user, ImageLike imageLike) {
+        return new PointsRegister(pointsGiven, user, null, imageLike, null, null);
+    }
+
+    public static PointsRegister createNewTagLikePointsRegister(Long pointsGiven, User user, TagLike tagLike) {
+        return new PointsRegister(pointsGiven, user, null, null, tagLike, null);
+    }
+
+    public static PointsRegister createNewCommentPointsRegister(Long pointsGiven, User user, Comment comment) {
+        return new PointsRegister(pointsGiven, user, null, null, null, comment);
+    }
+
+    private PointsRegister(Long pointsGiven, User user, Follow follow, ImageLike imageLike,
                           TagLike tagLike, Comment comment) {
-        this.id = id;
         this.pointsGiven = pointsGiven;
-        this.date = date;
         this.user = user;
         this.follow = follow;
         this.imageLike = imageLike;
         this.tagLike = tagLike;
         this.comment = comment;
-    }
-
-    public PointsRegister(Long pointsGiven, LocalDateTime date, User user, Follow follow, ImageLike imageLike,
-                          TagLike tagLike, Comment comment) {
-        this.pointsGiven = pointsGiven;
-        this.date = date;
-        this.user = user;
-        this.follow = follow;
-        this.imageLike = imageLike;
-        this.tagLike = tagLike;
-        this.comment = comment;
+        this.date = LocalDateTime.now();
     }
 
     @Id
@@ -47,7 +51,7 @@ public class PointsRegister {
         return id;
     }
 
-    public void setId(Long id) {
+    private void setId(Long id) {
         this.id = id;
     }
 
@@ -55,7 +59,7 @@ public class PointsRegister {
         return pointsGiven;
     }
 
-    public void setPointsGiven(Long pointsGiven) {
+    private void setPointsGiven(Long pointsGiven) {
         this.pointsGiven = pointsGiven;
     }
 
@@ -63,7 +67,7 @@ public class PointsRegister {
         return date;
     }
 
-    public void setDate(LocalDateTime date) {
+    private void setDate(LocalDateTime date) {
         this.date = date;
     }
 
@@ -73,7 +77,7 @@ public class PointsRegister {
         return user;
     }
 
-    public void setUser(User user) {
+    private void setUser(User user) {
         this.user = user;
     }
 
@@ -83,7 +87,7 @@ public class PointsRegister {
         return follow;
     }
 
-    public void setFollow(Follow follow) {
+    private void setFollow(Follow follow) {
         this.follow = follow;
     }
 
@@ -93,7 +97,7 @@ public class PointsRegister {
         return imageLike;
     }
 
-    public void setImageLike(ImageLike imageLike) {
+    private void setImageLike(ImageLike imageLike) {
         this.imageLike = imageLike;
     }
 
@@ -103,7 +107,7 @@ public class PointsRegister {
         return tagLike;
     }
 
-    public void setTagLike(TagLike tagLike) {
+    private void setTagLike(TagLike tagLike) {
         this.tagLike = tagLike;
     }
 
@@ -113,7 +117,7 @@ public class PointsRegister {
         return comment;
     }
 
-    public void setComment(Comment comment) {
+    private void setComment(Comment comment) {
         this.comment = comment;
     }
 }

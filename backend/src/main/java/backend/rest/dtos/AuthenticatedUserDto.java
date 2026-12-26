@@ -4,12 +4,10 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 public class AuthenticatedUserDto {
 
-    private String serviceToken;
-    private UserDto userDto;
-    private UserSettingsDto userSettingsDto;
-    private UserPointsDto userPointsDto;
-
-    public AuthenticatedUserDto() {}
+    private final String serviceToken;
+    private final UserDto userDto;
+    private final UserSettingsDto userSettingsDto;
+    private final UserPointsDto userPointsDto;
 
     public AuthenticatedUserDto(String serviceToken, UserDto userDto, UserSettingsDto userSettingsDto,
                                 UserPointsDto userPointsDto) {
@@ -25,17 +23,9 @@ public class AuthenticatedUserDto {
         return serviceToken;
     }
 
-    public void setServiceToken(String serviceToken) {
-        this.serviceToken = serviceToken;
-    }
-
     @JsonProperty("user")
     public UserDto getUserDto() {
         return userDto;
-    }
-
-    public void setUserDto(UserDto userDto) {
-        this.userDto = userDto;
     }
 
     @JsonProperty("userSettings")
@@ -43,16 +33,9 @@ public class AuthenticatedUserDto {
         return userSettingsDto;
     }
 
-    public void setUserSettingsDto(UserSettingsDto userSettingsDto) {
-        this.userSettingsDto = userSettingsDto;
-    }
-
     @JsonProperty("userPoints")
     public UserPointsDto getUserPointsDto() {
         return userPointsDto;
     }
 
-    public void setUserPointsDto(UserPointsDto userPointsDto) {
-        this.userPointsDto = userPointsDto;
-    }
 }

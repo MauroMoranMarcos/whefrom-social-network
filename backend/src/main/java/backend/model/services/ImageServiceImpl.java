@@ -1,5 +1,6 @@
 package backend.model.services;
 
+import backend.model.daos.*;
 import backend.model.entities.*;
 import backend.model.exceptions.*;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,9 +36,6 @@ public class ImageServiceImpl implements ImageService {
 
     @Autowired
     private UserDao userDao;
-
-    @Autowired
-    private UserSettingsDao userSettingsDao;
 
     @Autowired
     private PointsRegisterDao pointsRegisterDao;
@@ -81,40 +79,55 @@ public class ImageServiceImpl implements ImageService {
 
         if (userOpt.get().getUserPenalty().getSilencedUntil().isAfter(LocalDate.now())) {
             throw new SilencedException();
-        } else {
-            userOpt.get().setSilenced(false);
         }
 
-        UserPoints userPoints = userOpt.get().getUserPoints();
+        User user = userOpt.get();
 
-        if (userOpt.get().getRole().equals(User.RoleType.NORMAL_USER) && (userPoints.getPublishedToday() ||
-                userPoints.getPublicationTime().isAfter(LocalDateTime.now()))) {
+        user.unsilence();
+
+        UserPoints userPoints = user.getUserPoints();
+
+        if (normalUserHaveAlreadyPublished(user.getRole(), userPoints)) {
             throw new PermissionException();
         }
 
-        if (userOpt.get().getRole().equals(User.RoleType.BRAND_USER) && !userOpt.get().getVerified() &&
-                (userPoints.getPublishedToday() || userPoints.getPublicationTime().isAfter(LocalDateTime.now()))) {
+        if (brandUserHaveAlreadyPublishedOrNotVerified(user.getRole(), user.getVerified(), userPoints)) {
             throw new PermissionException();
         }
+
+        addPointsToUserAfterUploadingImage(userPoints);
+
+        Image image = Image.createNew(title, description, location, imgFile, user);
+
+        imageDao.save(image);
+        userPoints.publishedToday();
+
+        return image;
+    }
+
+    private void addPointsToUserAfterUploadingImage(UserPoints userPoints) {
 
         LocalDateTime halfHour = userPoints.getPublicationTime().plusMinutes(30);
         LocalDateTime oneHour = userPoints.getPublicationTime().plusMinutes(60);
 
         if (LocalDateTime.now().isBefore(oneHour)) {
-            userPoints.setPoints(userPoints.getPoints() + NUM_POINTS_PUBLICATION_HOUR);
+            userPoints.addPoints(NUM_POINTS_PUBLICATION_HOUR);
         }
 
         if (LocalDateTime.now().isBefore(halfHour)) {
-            userPoints.setPoints(userPoints.getPoints() + NUM_POINTS_PUBLICATION_HALF_HOUR);
+            userPoints.addPoints(NUM_POINTS_PUBLICATION_HALF_HOUR);
         }
 
-        Image image = new Image(title, description, location, imgFile, LocalDateTime.now(), userOpt.get());
-        image.setHidden(false);
+    }
 
-        imageDao.save(image);
-        userPoints.setPublishedToday(true);
+    private boolean normalUserHaveAlreadyPublished(User.RoleType role, UserPoints userPoints) {
+        return role.equals(User.RoleType.NORMAL_USER) && (userPoints.getPublishedToday() ||
+                userPoints.getPublicationTime().isAfter(LocalDateTime.now()));
+    }
 
-        return image;
+    private boolean brandUserHaveAlreadyPublishedOrNotVerified(User.RoleType role, boolean verified, UserPoints userPoints) {
+        return role.equals(User.RoleType.BRAND_USER) && !verified &&
+                (userPoints.getPublishedToday() || userPoints.getPublicationTime().isAfter(LocalDateTime.now()));
     }
 
     @Override
@@ -129,9 +142,7 @@ public class ImageServiceImpl implements ImageService {
             throw new PermissionException();
         }
 
-        image.setTitle(title);
-        image.setDescription(description);
-        image.setLocation(location);
+        image.updateImage(title, description, location);
 
         return image;
 
@@ -170,7 +181,7 @@ public class ImageServiceImpl implements ImageService {
             throw new ImageAlreadyHiddenException();
         }
 
-        image.setHidden(true);
+        image.hide();
 
         return image.getHidden();
 
@@ -192,7 +203,7 @@ public class ImageServiceImpl implements ImageService {
             throw new ImageNotHiddenException();
         }
 
-        image.setHidden(false);
+        image.show();
 
         return image.getHidden();
 
@@ -218,7 +229,7 @@ public class ImageServiceImpl implements ImageService {
 
         Optional<User> userOpt = userDao.findById(userId);
 
-        User brand = new User();
+        User brand = brandId != 0 ? permissionChecker.checkUser(brandId) : null;
 
         if (!userOpt.isPresent()) {
             throw new InstanceNotFoundException("project.entities.user", userId);
@@ -230,10 +241,6 @@ public class ImageServiceImpl implements ImageService {
 
         if (!imageOpt.isPresent()) {
             throw new InstanceNotFoundException("project.entities.image", imageId);
-        }
-
-        if (brandId != 0) {
-            brand = permissionChecker.checkUser(brandId);
         }
 
         if (!Objects.equals(userOpt.get().getId(), imageOpt.get().getUser().getId())) {
@@ -248,21 +255,7 @@ public class ImageServiceImpl implements ImageService {
             throw new InvalidLinkException();
         }
 
-        Tag tag;
-
-        if (brandId != 0) {
-            if (link != null) {
-                tag = new Tag(name, link, coordinateX, coordinateY, categoryOpt.get(), imageOpt.get(), brand);
-            } else {
-                tag = new Tag(name, coordinateX, coordinateY, categoryOpt.get(), imageOpt.get(), brand);
-            }
-        } else {
-            if (link != null) {
-                tag = new Tag(name, link, coordinateX, coordinateY, categoryOpt.get(), imageOpt.get());
-            } else {
-                tag = new Tag(name, coordinateX, coordinateY, categoryOpt.get(), imageOpt.get());
-            }
-        }
+        Tag tag = Tag.createNew(name, link, coordinateX, coordinateY, categoryOpt.get(), imageOpt.get(), brand);
 
         tagDao.save(tag);
 
@@ -280,7 +273,7 @@ public class ImageServiceImpl implements ImageService {
 
         Optional<Category> categoryOpt = categoryDao.findById(categoryId);
 
-        User brand = new User();
+        User brand = brandId != 0 ? permissionChecker.checkUser(brandId) : null;
 
         if (!tagOptional.isPresent()) {
             throw new InstanceNotFoundException("project.entities.tag", tagId);
@@ -288,10 +281,6 @@ public class ImageServiceImpl implements ImageService {
 
         if (!categoryOpt.isPresent()) {
             throw new InstanceNotFoundException("project.entities.category", categoryId);
-        }
-
-        if (brandId != 0) {
-            brand = permissionChecker.checkUser(brandId);
         }
 
         if (!isValidURL(link)) {
@@ -304,17 +293,7 @@ public class ImageServiceImpl implements ImageService {
             throw new PermissionException();
         }
 
-        tag.setName(name);
-        tag.setLink(link);
-        tag.setCategory(categoryOpt.get());
-
-        if (brandId != 0) {
-            tag.setBrand(brand);
-        }
-
-        if (brandId == 0 && tag.getBrand() != null) {
-            tag.setBrand(null);
-        }
+        tag.updateTag(name, link, categoryOpt.get(), brand);
 
         return tag;
 
@@ -364,35 +343,11 @@ public class ImageServiceImpl implements ImageService {
             throw new InstanceNotFoundException("project.entities.image", id);
         }
 
-        User userLogged = new User();
-
-        if (userLoggedId != 0) {
-            userLogged = permissionChecker.checkUser(userLoggedId);
-        }
-
-        if (userLoggedId != 0 && userLogged.getRole().equals(User.RoleType.ADMIN_USER)) {
-            return image.get();
-        }
-
-        if (image.get().getHidden() && !userLoggedId.equals(image.get().getUser().getId())) {
+        if (isImageHidden(userLoggedId, image.get())) {
             throw new HiddenImageException();
         }
 
-        if (userLoggedId == 0 && !image.get().getUser().getUserSettings().getPrivacyPublic()) {
-
-            throw new PermissionException();
-
-        } else if (userLoggedId == 0) {
-
-            return image.get();
-
-        }
-
-        if (!image.get().getUser().getUserSettings().getPrivacyPublic()
-                && !userService.isUserFollowingUser(userLoggedId, image.get().getUser().getId())
-                && !image.get().getUser().getId().equals(userLogged.getId())) {
-            throw new PermissionException();
-        }
+        checkCanViewUserContent(image.get().getUser(), userLoggedId);
 
         return image.get();
         
@@ -408,38 +363,18 @@ public class ImageServiceImpl implements ImageService {
             throw new InstanceNotFoundException("project.entities.image", id);
         }
 
-        User userLogged = new User();
-
-        if (userLoggedId != 0) {
-            userLogged = permissionChecker.checkUser(userLoggedId);
-        }
-
-        if (userLoggedId != 0 && userLogged.getRole().equals(User.RoleType.ADMIN_USER)) {
-            return tagDao.findByImageId(id);
-        }
-
-        if (image.get().getHidden() && !userLoggedId.equals(image.get().getUser().getId())) {
+        if (isImageHidden(userLoggedId, image.get())) {
             throw new HiddenImageException();
         }
 
-        if (userLoggedId == 0 && !image.get().getUser().getUserSettings().getPrivacyPublic()) {
-
-            throw new PermissionException();
-
-        } else if (userLoggedId == 0) {
-
-            return tagDao.findByImageId(id);
-
-        }
-
-        if (!image.get().getUser().getUserSettings().getPrivacyPublic()
-                && !userService.isUserFollowingUser(userLoggedId, image.get().getUser().getId())
-                && !image.get().getUser().getId().equals(userLogged.getId())) {
-            throw new PermissionException();
-        }
+        checkCanViewUserContent(image.get().getUser(), userLoggedId);
 
         return tagDao.findByImageId(id);
         
+    }
+
+    private static boolean isImageHidden(Long userLoggedId, Image image) {
+        return image.getHidden() && !userLoggedId.equals(image.getUser().getId());
     }
 
     @Override
@@ -448,39 +383,39 @@ public class ImageServiceImpl implements ImageService {
 
         User user = permissionChecker.checkUser(userId);
 
-        User userLogged = new User();
+        User userLogged = userLoggedId != 0 ? permissionChecker.checkUser(userLoggedId) : null;
 
-        if (userLoggedId != 0) {
-            userLogged = permissionChecker.checkUser(userLoggedId);
-        }
-
-        if (userLoggedId != 0 && userLogged.getRole().equals(User.RoleType.ADMIN_USER)) {
-            Slice<Image> slice = imageDao.findByUserId(userId, user.equals(userLogged), page, size);
-
-            return new Block<>(slice.getContent(), slice.hasNext());
-        }
-
-        if (userLoggedId == 0 && !user.getUserSettings().getPrivacyPublic()) {
-
-            throw new PermissionException();
-
-        } else if (userLoggedId == 0) {
-
-            Slice<Image> slice = imageDao.findByUserId(userId, false, page, size);
-
-            return new Block<>(slice.getContent(), slice.hasNext());
-
-        }
-
-        if (!user.getUserSettings().getPrivacyPublic() && !userService.isUserFollowingUser(userLoggedId, user.getId())
-                && !user.equals(userLogged)) {
-            throw new PermissionException();
-        }
+        checkCanViewUserContent(user, userLoggedId);
 
         Slice<Image> slice = imageDao.findByUserId(userId, user.equals(userLogged), page, size);
 
         return new Block<>(slice.getContent(), slice.hasNext());
 
+    }
+
+    private void checkCanViewUserContent(User user, Long userLoggedId)
+            throws InstanceNotFoundException, PermissionException {
+
+        if (userLoggedId == 0) {
+            if (!user.getUserSettings().getPrivacyPublic()) {
+                throw new PermissionException();
+            }
+            return;
+        }
+
+        User userLogged = permissionChecker.checkUser(userLoggedId);
+
+        if (userLogged.getRole().equals(User.RoleType.ADMIN_USER)) {
+            return;
+        }
+
+        if (user.equals(userLogged) || user.getUserSettings().getPrivacyPublic()) {
+            return;
+        }
+
+        if (!userService.isUserFollowingUser(userLoggedId, user.getId())) {
+            throw new PermissionException();
+        }
     }
 
     @Override
@@ -505,26 +440,27 @@ public class ImageServiceImpl implements ImageService {
 
         User userLiked = image.get().getUser();
 
-        if (!userLiked.getUserSettings().getPrivacyPublic() && !userService.isUserFollowingUser(userId, userLiked.getId())
-                && !user.equals(userLiked)) {
+        if (userInteractedHasPrivacyPrivateAndIsNotFollowing(userLiked, user)) {
             throw new PermissionException();
         }
 
-        ImageLike imageLike = new ImageLike(LocalDateTime.now(), user, image.get());
+        ImageLike imageLike = ImageLike.createNew(user, image.get());
 
         imageLikeDao.save(imageLike);
 
-        UserPoints userPoints = userLiked.getUserPoints();
-
-        userPoints.setPoints(userPoints.getPoints() + NUM_POINTS_PER_IMG_LIKE);
-
-        PointsRegister pointsRegister = new PointsRegister(NUM_POINTS_PER_IMG_LIKE, LocalDateTime.now(), userLiked,
-                null, imageLike, null, null);
-
-        pointsRegisterDao.save(pointsRegister);
+        addPointsToUserFromAction(userLiked, NUM_POINTS_PER_IMG_LIKE, imageLike);
 
         return imageLike.getId();
 
+    }
+
+    private boolean userInteractedHasPrivacyPrivateAndIsNotFollowing(User userInteracted, User userLogged) throws InstanceNotFoundException {
+        if (userLogged == null) {
+            return !userInteracted.getUserSettings().getPrivacyPublic();
+        }
+
+        return !userInteracted.getUserSettings().getPrivacyPublic() && !userService.isUserFollowingUser(userLogged.getId(), userInteracted.getId())
+                && !userLogged.getRole().equals(User.RoleType.ADMIN_USER) && !userLogged.equals(userInteracted);
     }
 
     @Override
@@ -549,8 +485,7 @@ public class ImageServiceImpl implements ImageService {
 
         User userLiked = image.get().getUser();
 
-        if (!userLiked.getUserSettings().getPrivacyPublic() && !userService.isUserFollowingUser(userId, userLiked.getId())
-                && !user.equals(userLiked)) {
+        if (userInteractedHasPrivacyPrivateAndIsNotFollowing(userLiked, user)) {
             throw new PermissionException();
         }
 
@@ -558,9 +493,7 @@ public class ImageServiceImpl implements ImageService {
 
         imageLikeDao.delete(imageLike);
 
-        UserPoints userPoints = userLiked.getUserPoints();
-
-        userPoints.setPoints(userPoints.getPoints() - NUM_POINTS_PER_IMG_LIKE);
+        reducePointsToUserFromAction(userLiked.getUserPoints(), NUM_POINTS_PER_IMG_LIKE);
 
         return !imageLikeDao.existsById(imageLike.getId());
 
@@ -570,59 +503,72 @@ public class ImageServiceImpl implements ImageService {
     public Block<Image> findImagesLikedByUser(Long userId, Long userLoggedId, Boolean dateDesc, int page, int size)
             throws InstanceNotFoundException, PermissionException {
 
+        List<Image> imagesFiltered = new ArrayList<>();
+
         User user = permissionChecker.checkUser(userId);
 
-        User userLogged = new User();
-
-        if (userLoggedId != 0) {
-            userLogged = permissionChecker.checkUser(userLoggedId);
-        }
+        User userLogged = userLoggedId != 0 ? permissionChecker.checkUser(userLoggedId) : null;
 
         if (userLoggedId == 0 && !user.getUserSettings().getPrivacyPublic()) {
 
             throw new PermissionException();
 
-        } else if (userLoggedId == 0) {
-
-            Slice<Image> slice = imageLikeDao.findImagesLikedByUser(userId, dateDesc, page, size);
-
-            List<Image> images = slice.getContent();
-            List<Image> imagesFiltered = new ArrayList<>();
-
-            for (Image image : images) {
-                if (image.getUser().getUserSettings().getPrivacyPublic() && !image.getHidden()) {
-                    imagesFiltered.add(image);
-                }
-            }
-
-            Slice<Image> sliceModified = new SliceImpl<>(imagesFiltered, PageRequest.of(page, size), slice.hasNext());
-
-            return new Block<>(sliceModified.getContent(), sliceModified.hasNext());
-
         }
 
-        if (!user.getUserSettings().getPrivacyPublic() && !userLogged.getRole().equals(User.RoleType.ADMIN_USER) &&
-                !userService.isUserFollowingUser(userLoggedId, user.getId()) && !user.equals(userLogged)) {
+        if (userInteractedHasPrivacyPrivateAndIsNotFollowing(user, userLogged)) {
+
             throw new PermissionException();
+
         }
 
         Slice<Image> slice = imageLikeDao.findImagesLikedByUser(userId, dateDesc, page, size);
 
         List<Image> images = slice.getContent();
-        List<Image> imagesFiltered = new ArrayList<>();
 
-        for (Image image : images) {
-            if (userLogged.getRole().equals(User.RoleType.ADMIN_USER) ||
-                    image.getUser().getUserSettings().getPrivacyPublic() ||
-                    userService.isUserFollowingUser(userLoggedId, image.getUser().getId()) ||
-                    userLogged.equals(image.getUser())) {
-                imagesFiltered.add(image);
-            }
+        if (userLoggedId == 0) {
+
+            filterImagesLikedByUserForUnloggedUser(images, imagesFiltered);
+
+        }
+
+        if (userLoggedId != 0) {
+
+            filterImagesLikedByUserForLoggedUser(userLoggedId, images, userLogged, imagesFiltered);
+
         }
 
         Slice<Image> sliceModified = new SliceImpl<>(imagesFiltered, PageRequest.of(page, size), slice.hasNext());
 
         return new Block<>(sliceModified.getContent(), sliceModified.hasNext());
+
+    }
+
+    private static void filterImagesLikedByUserForUnloggedUser(List<Image> images, List<Image> imagesFiltered) {
+
+        for (Image image : images) {
+            if (image.getUser().getUserSettings().getPrivacyPublic() && !image.getHidden()) {
+                imagesFiltered.add(image);
+            }
+        }
+
+    }
+
+    private void filterImagesLikedByUserForLoggedUser(Long userLoggedId, List<Image> images, User userLogged, List<Image> imagesFiltered) throws InstanceNotFoundException {
+
+        if (userLogged.getRole().equals(User.RoleType.ADMIN_USER)) {
+
+            imagesFiltered.addAll(images);
+            return;
+
+        }
+
+        for (Image image : images) {
+            if (image.getUser().getUserSettings().getPrivacyPublic() ||
+                    userService.isUserFollowingUser(userLoggedId, image.getUser().getId()) ||
+                    userLogged.equals(image.getUser())) {
+                imagesFiltered.add(image);
+            }
+        }
 
     }
 
@@ -649,34 +595,18 @@ public class ImageServiceImpl implements ImageService {
             throw new InstanceNotFoundException("project.entities.image", imageId);
         }
 
-        User userLogged = new User();
-
-        if (userLoggedId != 0) {
-            userLogged = permissionChecker.checkUser(userLoggedId);
-        }
-
-        if (userLoggedId != 0 && userLogged.getRole().equals(User.RoleType.ADMIN_USER)) {
-            Slice<User> slice = imageLikeDao.findUsersThatLikedImage(imageId, dateDesc, page, size);
-
-            return new Block<>(slice.getContent(), slice.hasNext());
-        }
+        User userLogged = userLoggedId != 0 ? permissionChecker.checkUser(userLoggedId) : null;
 
         if (userLoggedId == 0 && !image.get().getUser().getUserSettings().getPrivacyPublic()) {
 
             throw new PermissionException();
 
-        } else if (userLoggedId == 0) {
-
-            Slice<User> slice = imageLikeDao.findUsersThatLikedImage(imageId, dateDesc, page, size);
-
-            return new Block<>(slice.getContent(), slice.hasNext());
-
         }
 
-        if (!image.get().getUser().getUserSettings().getPrivacyPublic() && !userService.isUserFollowingUser(
-                userLoggedId, image.get().getUser().getId())
-                && !image.get().getUser().getId().equals(userLogged.getId())) {
+        if (userInteractedHasPrivacyPrivateAndIsNotFollowing(image.get().getUser(), userLogged)) {
+
             throw new PermissionException();
+
         }
 
         Slice<User> slice = imageLikeDao.findUsersThatLikedImage(imageId, dateDesc, page, size);
@@ -714,10 +644,7 @@ public class ImageServiceImpl implements ImageService {
 
         User userCommented = image.getUser();
 
-        UserSettings userSettings = userCommented.getUserSettings();
-
-        if (!userSettings.getPrivacyPublic() && !userService.isUserFollowingUser(userId, userCommented.getId())
-                && !user.equals(userCommented)) {
+        if (userInteractedHasPrivacyPrivateAndIsNotFollowing(userCommented, user)) {
             throw new PermissionException();
         }
 
@@ -725,18 +652,11 @@ public class ImageServiceImpl implements ImageService {
             throw new EmptyCommentException();
         }
 
-        Comment comment = new Comment(text, LocalDateTime.now(), user, image, 0L);
+        Comment comment = Comment.createNew(text, user, image);
 
         commentDao.save(comment);
 
-        UserPoints userPoints = userCommented.getUserPoints();
-
-        userPoints.setPoints(userPoints.getPoints() + NUM_POINTS_PER_COMMENT);
-
-        PointsRegister pointsRegister = new PointsRegister(NUM_POINTS_PER_COMMENT, LocalDateTime.now(), userCommented,
-                null, null, null, comment);
-
-        pointsRegisterDao.save(pointsRegister);
+        addPointsToUserFromAction(userCommented, NUM_POINTS_PER_COMMENT, comment);
 
         return comment.getId();
 
@@ -760,7 +680,7 @@ public class ImageServiceImpl implements ImageService {
         Comment commentAnswered = comment.get().getCommentAnswered();
 
         if (commentAnswered != null) {
-            commentAnswered.setNumAnswers(commentAnswered.getNumAnswers() - 1);
+            commentAnswered.restOneAnswer();
         }
 
         Image imageCommented = comment.get().getImage();
@@ -769,9 +689,7 @@ public class ImageServiceImpl implements ImageService {
 
         commentDao.delete(comment.get());
 
-        UserPoints userPoints = userCommentDeleted.getUserPoints();
-
-        userPoints.setPoints(userPoints.getPoints() - NUM_POINTS_PER_COMMENT);
+        reducePointsToUserFromAction(userCommentDeleted.getUserPoints(), NUM_POINTS_PER_COMMENT);
 
         return !commentDao.existsById(commentId);
 
@@ -793,10 +711,7 @@ public class ImageServiceImpl implements ImageService {
 
         User userCommented = image.getUser();
 
-        UserSettings userSettings = userCommented.getUserSettings();
-
-        if (!userSettings.getPrivacyPublic() && !userService.isUserFollowingUser(userId, userCommented.getId())
-                && !user.equals(userCommented)) {
+        if (userInteractedHasPrivacyPrivateAndIsNotFollowing(userCommented, user)) {
             throw new PermissionException();
         }
 
@@ -804,20 +719,11 @@ public class ImageServiceImpl implements ImageService {
             throw new EmptyCommentException();
         }
 
-        Comment answer = new Comment(text, LocalDateTime.now(), user, image, 0L, comment.get());
+        Comment answer = Comment.createNewAnswer(text, user, image, comment.get());
 
         commentDao.save(answer);
 
-        comment.get().setNumAnswers(comment.get().getNumAnswers() + 1);
-
-        UserPoints userPoints = userCommented.getUserPoints();
-
-        userPoints.setPoints(userPoints.getPoints() + NUM_POINTS_PER_COMMENT);
-
-        PointsRegister pointsRegister = new PointsRegister(NUM_POINTS_PER_COMMENT, LocalDateTime.now(), userCommented,
-                null, null, null, answer);
-
-        pointsRegisterDao.save(pointsRegister);
+        addPointsToUserFromAction(userCommented, NUM_POINTS_PER_COMMENT, answer);
 
         return answer.getId();
 
@@ -827,44 +733,20 @@ public class ImageServiceImpl implements ImageService {
     public Block<Comment> findCommentsFromImage(Long imageId, Long userLoggedId, int page, int size)
             throws InstanceNotFoundException, PermissionException, HiddenImageException {
 
-        User userLogged = new User();
-
-        if (userLoggedId != 0) {
-            userLogged = permissionChecker.checkUser(userLoggedId);
-        }
+        User userLogged = userLoggedId != 0 ? permissionChecker.checkUser(userLoggedId) : null;
 
         Image image = permissionChecker.checkImage(imageId);
 
-        if (userLoggedId != 0 && userLogged.getRole().equals(User.RoleType.ADMIN_USER)) {
-            Slice<Comment> slice = commentDao.findCommentsByImage(imageId, page, size);
-
-            return new Block<>(slice.getContent(), slice.hasNext());
-        }
-
         if (image.getHidden() && !userLogged.equals(image.getUser())) {
+
             throw new HiddenImageException();
-        }
-
-        User user = image.getUser();
-
-        UserSettings userSettings = user.getUserSettings();
-
-
-        if (userLoggedId == 0 && !userSettings.getPrivacyPublic()) {
-
-            throw new PermissionException();
-
-        } else if (userLoggedId == 0) {
-
-            Slice<Comment> slice = commentDao.findCommentsByImage(imageId, page, size);
-
-            return new Block<>(slice.getContent(), slice.hasNext());
 
         }
 
-        if (!userSettings.getPrivacyPublic() && !userService.isUserFollowingUser(userLoggedId, user.getId())
-                && !user.equals(userLogged)) {
+        if (userInteractedHasPrivacyPrivateAndIsNotFollowing(image.getUser(), userLogged)) {
+
             throw new PermissionException();
+
         }
 
         Slice<Comment> slice = commentDao.findCommentsByImage(imageId, page, size);
@@ -877,11 +759,7 @@ public class ImageServiceImpl implements ImageService {
     public Block<Comment> findAnswersFromComment(Long commentId, Long userLoggedId, int page, int size)
             throws InstanceNotFoundException, PermissionException, HiddenImageException {
 
-        User userLogged = new User();
-
-        if (userLoggedId != 0) {
-            userLogged = permissionChecker.checkUser(userLoggedId);
-        }
+        User userLogged = userLoggedId != 0 ? permissionChecker.checkUser(userLoggedId) : null;
 
         Optional<Comment> comment = commentDao.findById(commentId);
 
@@ -889,35 +767,16 @@ public class ImageServiceImpl implements ImageService {
             throw new InstanceNotFoundException("project.entities.comment", commentId);
         }
 
-        if (userLoggedId != 0 && userLogged.getRole().equals(User.RoleType.ADMIN_USER)) {
-            Slice<Comment> slice = commentDao.findCommentAnswers(commentId, page, size);
-
-            return new Block<>(slice.getContent(), slice.hasNext());
-        }
-
         if (comment.get().getImage().getHidden()) {
+
             throw new HiddenImageException();
-        }
-
-        User user = comment.get().getImage().getUser();
-
-        UserSettings userSettings = user.getUserSettings();
-
-        if (userLoggedId == 0 && !userSettings.getPrivacyPublic()) {
-
-            throw new PermissionException();
-
-        } else if (userLoggedId == 0) {
-
-            Slice<Comment> slice = commentDao.findCommentAnswers(commentId, page, size);
-
-            return new Block<>(slice.getContent(), slice.hasNext());
 
         }
 
-        if (!userSettings.getPrivacyPublic() && !userService.isUserFollowingUser(userLoggedId, user.getId())
-                && !user.equals(userLogged)) {
+        if (userInteractedHasPrivacyPrivateAndIsNotFollowing(comment.get().getImage().getUser(), userLogged)) {
+
             throw new PermissionException();
+
         }
 
         Slice<Comment> slice = commentDao.findCommentAnswers(commentId, page, size);
@@ -930,35 +789,14 @@ public class ImageServiceImpl implements ImageService {
     public Long getNumCommentsFromImage(Long imageId, Long userLoggedId)
             throws InstanceNotFoundException, PermissionException {
 
-        User userLogged = new User();
-
-        if (userLoggedId != 0) {
-            userLogged = permissionChecker.checkUser(userLoggedId);
-        }
+        User userLogged = userLoggedId != 0 ? permissionChecker.checkUser(userLoggedId) : null;
 
         Image image = permissionChecker.checkImage(imageId);
 
-        if (userLoggedId != 0 && userLogged.getRole().equals(User.RoleType.ADMIN_USER)) {
-            return commentDao.countByImage(image);
-        }
-
-        User user = image.getUser();
-
-        UserSettings userSettings = user.getUserSettings();
-
-        if (userLoggedId == 0 && !userSettings.getPrivacyPublic()) {
+        if (userInteractedHasPrivacyPrivateAndIsNotFollowing(image.getUser(), userLogged)) {
 
             throw new PermissionException();
 
-        } else if (userLoggedId == 0) {
-
-            return commentDao.countByImage(image);
-
-        }
-
-        if (!userSettings.getPrivacyPublic() && !userService.isUserFollowingUser(userLoggedId, user.getId())
-                && !user.equals(userLogged)) {
-            throw new PermissionException();
         }
 
         return commentDao.countByImage(image);
@@ -969,39 +807,20 @@ public class ImageServiceImpl implements ImageService {
     public Long getNumAnswersFromComment(Long commentId, Long userLoggedId)
             throws InstanceNotFoundException, PermissionException {
 
-        User userLogged = new User();
-
-        if (userLoggedId != 0) {
-            userLogged = permissionChecker.checkUser(userLoggedId);
-        }
+        User userLogged = userLoggedId != 0 ? permissionChecker.checkUser(userLoggedId) : null;
 
         Optional<Comment> comment = commentDao.findById(commentId);
 
         if (!comment.isPresent()) {
+
             throw new InstanceNotFoundException("project.entities.comment", commentId);
+
         }
 
-        if (userLoggedId != 0 && userLogged.getRole().equals(User.RoleType.ADMIN_USER)) {
-            return commentDao.countByCommentAnswered(comment.get());
-        }
-
-        User user = comment.get().getImage().getUser();
-
-        UserSettings userSettings = user.getUserSettings();
-
-        if (userLoggedId == 0 && !userSettings.getPrivacyPublic()) {
+        if (userInteractedHasPrivacyPrivateAndIsNotFollowing(comment.get().getImage().getUser(), userLogged)) {
 
             throw new PermissionException();
 
-        } else if (userLoggedId == 0) {
-
-            return commentDao.countByCommentAnswered(comment.get());
-
-        }
-
-        if (!userSettings.getPrivacyPublic() && !userService.isUserFollowingUser(userLoggedId, user.getId())
-                && !user.equals(userLogged)) {
-            throw new PermissionException();
         }
 
         return commentDao.countByCommentAnswered(comment.get());
@@ -1026,8 +845,7 @@ public class ImageServiceImpl implements ImageService {
 
         User userLiked = tag.get().getImage().getUser();
 
-        if (!userLiked.getUserSettings().getPrivacyPublic() &&
-                !userService.isUserFollowingUser(userId, userLiked.getId()) && !user.equals(userLiked)) {
+        if (userInteractedHasPrivacyPrivateAndIsNotFollowing(userLiked, user)) {
             throw new PermissionException();
         }
 
@@ -1035,18 +853,11 @@ public class ImageServiceImpl implements ImageService {
             throw new TagAlreadyLikedException();
         }
 
-        TagLike tagLike = new TagLike(LocalDateTime.now(), user, tag.get());
+        TagLike tagLike = TagLike.createNew(user, tag.get());
 
         tagLikeDao.save(tagLike);
 
-        UserPoints userPoints = userLiked.getUserPoints();
-
-        userPoints.setPoints(userPoints.getPoints() + NUM_POINTS_PER_TAG_LIKE);
-
-        PointsRegister pointsRegister = new PointsRegister(NUM_POINTS_PER_TAG_LIKE, LocalDateTime.now(), userLiked,
-                null, null, tagLike, null);
-
-        pointsRegisterDao.save(pointsRegister);
+        addPointsToUserFromAction(userLiked, NUM_POINTS_PER_TAG_LIKE, tagLike);
 
         return tagLike.getId();
 
@@ -1066,8 +877,7 @@ public class ImageServiceImpl implements ImageService {
 
         User userLikeDeleted = tag.get().getImage().getUser();
 
-        if (!userLikeDeleted.getUserSettings().getPrivacyPublic() &&
-                !userService.isUserFollowingUser(userId, userLikeDeleted.getId())  && !user.equals(userLikeDeleted)) {
+        if (userInteractedHasPrivacyPrivateAndIsNotFollowing(userLikeDeleted, user)) {
             throw new PermissionException();
         }
 
@@ -1079,11 +889,48 @@ public class ImageServiceImpl implements ImageService {
 
         tagLikeDao.delete(tagLike);
 
-        UserPoints userPoints = userLikeDeleted.getUserPoints();
-
-        userPoints.setPoints(userPoints.getPoints() - NUM_POINTS_PER_TAG_LIKE);
+        reducePointsToUserFromAction(userLikeDeleted.getUserPoints(), NUM_POINTS_PER_TAG_LIKE);
 
         return !tagLikeDao.existsById(tagLike.getId());
+
+    }
+
+    private void addPointsToUserFromAction(User userLiked, Long points, ImageLike imageLike) {
+
+        userLiked.getUserPoints().addPoints(points);
+
+        PointsRegister pointsRegister = PointsRegister.createNewImageLikePointsRegister(
+                points, userLiked, imageLike);
+
+        pointsRegisterDao.save(pointsRegister);
+
+    }
+
+    private void addPointsToUserFromAction(User userCommented, Long points, Comment comment) {
+
+        userCommented.getUserPoints().addPoints(points);
+
+        PointsRegister pointsRegister = PointsRegister.createNewCommentPointsRegister(
+                points, userCommented, comment);
+
+        pointsRegisterDao.save(pointsRegister);
+
+    }
+
+    private void addPointsToUserFromAction(User userLiked, Long points, TagLike tagLike) {
+
+        userLiked.getUserPoints().addPoints(points);
+
+        PointsRegister pointsRegister = PointsRegister.createNewTagLikePointsRegister(
+                points, userLiked, tagLike);
+
+        pointsRegisterDao.save(pointsRegister);
+
+    }
+
+    private void reducePointsToUserFromAction(UserPoints userPoints, Long points) {
+
+        userPoints.reducePoints(points);
 
     }
 
@@ -1093,38 +940,12 @@ public class ImageServiceImpl implements ImageService {
 
         User user = permissionChecker.checkUser(userId);
 
-        User userLogged = new User();
+        User userLogged = userLoggedId != 0 ? permissionChecker.checkUser(userLoggedId) : null;
 
-        if (userLoggedId != 0) {
-            userLogged = permissionChecker.checkUser(userLoggedId);
-        }
-
-        if (userLoggedId == 0 && !user.getUserSettings().getPrivacyPublic()) {
+        if (userInteractedHasPrivacyPrivateAndIsNotFollowing(user, userLogged)) {
 
             throw new PermissionException();
 
-        } else if (userLoggedId == 0) {
-
-            Slice<Tag> slice = tagLikeDao.findTagsLikedByUser(userId, dateDesc, page, size);
-
-            List<Tag> tags = slice.getContent();
-            List<Tag> tagsFiltered = new ArrayList<>();
-
-            for (Tag tag : tags) {
-                if (tag.getImage().getUser().getUserSettings().getPrivacyPublic()) {
-                    tagsFiltered.add(tag);
-                }
-            }
-
-            Slice<Tag> sliceModified = new SliceImpl<>(tagsFiltered, PageRequest.of(page, size), slice.hasNext());
-
-            return new Block<>(sliceModified.getContent(), sliceModified.hasNext());
-
-        }
-
-        if (!user.getUserSettings().getPrivacyPublic() && !userLogged.getRole().equals(User.RoleType.ADMIN_USER) &&
-                !userService.isUserFollowingUser(userLoggedId, userId) && !user.equals(userLogged)) {
-            throw new PermissionException();
         }
 
         Slice<Tag> slice = tagLikeDao.findTagsLikedByUser(userId, dateDesc, page, size);
@@ -1132,19 +953,47 @@ public class ImageServiceImpl implements ImageService {
         List<Tag> tags = slice.getContent();
         List<Tag> tagsFiltered = new ArrayList<>();
 
-        for (Tag tag : tags) {
-            if (userLogged.getRole().equals(User.RoleType.ADMIN_USER) ||
-                    tag.getImage().getUser().getUserSettings().getPrivacyPublic() ||
-                    userService.isUserFollowingUser(userLoggedId, tag.getImage().getUser().getId()) ||
-                    userLogged.equals(tag.getImage().getUser())) {
-                tagsFiltered.add(tag);
-            }
+        if (userLoggedId == 0) {
+
+            filterTagsLikedByUserForUnloggedUser(tags, tagsFiltered);
+
+        }
+
+        if (userLoggedId != 0) {
+
+            filterTagsLikedByUserForLoggedUser(userLoggedId, tags, userLogged, tagsFiltered);
+
         }
 
         Slice<Tag> sliceModified = new SliceImpl<>(tagsFiltered, PageRequest.of(page, size), slice.hasNext());
 
         return new Block<>(sliceModified.getContent(), sliceModified.hasNext());
 
+    }
+
+    private static void filterTagsLikedByUserForUnloggedUser(List<Tag> tags, List<Tag> tagsFiltered) {
+        for (Tag tag : tags) {
+            if (tag.getImage().getUser().getUserSettings().getPrivacyPublic()) {
+                tagsFiltered.add(tag);
+            }
+        }
+    }
+
+    private void filterTagsLikedByUserForLoggedUser(Long userLoggedId, List<Tag> tags, User userLogged, List<Tag> tagsFiltered) throws InstanceNotFoundException {
+        if (userLogged.getRole().equals(User.RoleType.ADMIN_USER)) {
+
+            tagsFiltered.addAll(tags);
+            return;
+
+        }
+
+        for (Tag tag : tags) {
+            if (tag.getImage().getUser().getUserSettings().getPrivacyPublic() ||
+                    userService.isUserFollowingUser(userLoggedId, tag.getImage().getUser().getId()) ||
+                    userLogged.equals(tag.getImage().getUser())) {
+                tagsFiltered.add(tag);
+            }
+        }
     }
 
     @Override
@@ -1157,35 +1006,12 @@ public class ImageServiceImpl implements ImageService {
             throw new InstanceNotFoundException("project.entities.tag", tagId);
         }
 
-        User user = tag.get().getImage().getUser();
+        User userLogged = userLoggedId != 0 ? permissionChecker.checkUser(userLoggedId) : null;
 
-        User userLogged = new User();
-
-        if (userLoggedId != 0) {
-            userLogged = permissionChecker.checkUser(userLoggedId);
-        }
-
-        if (userLoggedId != 0 && userLogged.getRole().equals(User.RoleType.ADMIN_USER)) {
-            Slice<User> slice = tagLikeDao.findUsersThatLikedTag(tagId, dateDesc, page, size);
-
-            return new Block<>(slice.getContent(), slice.hasNext());
-        }
-
-        if (userLoggedId == 0 && !user.getUserSettings().getPrivacyPublic()) {
+        if (userInteractedHasPrivacyPrivateAndIsNotFollowing(tag.get().getImage().getUser(), userLogged)) {
 
             throw new PermissionException();
 
-        } else if (userLoggedId == 0) {
-
-            Slice<User> slice = tagLikeDao.findUsersThatLikedTag(tagId, dateDesc, page, size);
-
-            return new Block<>(slice.getContent(), slice.hasNext());
-
-        }
-
-        if (!user.getUserSettings().getPrivacyPublic() && !userService.isUserFollowingUser(
-                userLoggedId, user.getId()) && !user.getId().equals(userLogged.getId())) {
-            throw new PermissionException();
         }
 
         Slice<User> slice = tagLikeDao.findUsersThatLikedTag(tagId, dateDesc, page, size);
@@ -1197,11 +1023,7 @@ public class ImageServiceImpl implements ImageService {
     @Override
     public Long getNumTagLikes(Long tagId, Long userLoggedId) throws InstanceNotFoundException, PermissionException {
 
-        User userLogged = new User();
-
-        if (userLoggedId != 0) {
-            userLogged = permissionChecker.checkUser(userLoggedId);
-        }
+        User userLogged = userLoggedId != 0 ? permissionChecker.checkUser(userLoggedId) : null;
 
         Optional<Tag> tag = tagDao.findById(tagId);
 
@@ -1209,25 +1031,10 @@ public class ImageServiceImpl implements ImageService {
             throw new InstanceNotFoundException("project.entities.tag", tagId);
         }
 
-        if (userLoggedId != 0 && userLogged.getRole().equals(User.RoleType.ADMIN_USER)) {
-            return tagLikeDao.countByTag(tag.get());
-        }
-
-        User user = tag.get().getImage().getUser();
-
-        if (userLoggedId == 0 && !user.getUserSettings().getPrivacyPublic()) {
+        if (userInteractedHasPrivacyPrivateAndIsNotFollowing(tag.get().getImage().getUser(), userLogged)) {
 
             throw new PermissionException();
 
-        } else if (userLoggedId == 0) {
-
-            return tagLikeDao.countByTag(tag.get());
-
-        }
-
-        if (!user.getUserSettings().getPrivacyPublic() && !userService.isUserFollowingUser(
-                userLoggedId, user.getId()) && !user.getId().equals(userLogged.getId())) {
-            throw new PermissionException();
         }
 
         return tagLikeDao.countByTag(tag.get());
@@ -1253,88 +1060,50 @@ public class ImageServiceImpl implements ImageService {
     public Block<Image> getFeed(Long userId, int page, int size) throws InstanceNotFoundException, PermissionException,
             HiddenImageException {
 
-        User user = new User();
+        User user = userId != 0 ? permissionChecker.checkUser(userId) : null;
 
-        List<Image> allImages = new ArrayList<>();
-        List<Category> categories = new ArrayList<>();
-        List<ImageWithLikes> imagesWithLikes = new ArrayList<>();
-        List<Image> allImagesSorted = new ArrayList<>();
-        List<ImageWithLikes> otherImagesWithLikes = new ArrayList<>();
-        List<Image> otherImages = new ArrayList<>();
+        List<Image> feedImages = new ArrayList<>();
 
         if (userId != 0) {
 
-            user = permissionChecker.checkUser(userId);
+            List<Category> categoriesOfInterest = findCategoriesOfInterest(userId);
 
-            // Get followed users
-            Block<User> userFollowedBlock = userService.findUserFollowed(userId, userId, true, 0, 100000);
-            List<User> userFollowed = userFollowedBlock.getItems();
+            addFollowedUsersImages(userId, user, feedImages);
 
-            for (User followed : userFollowed) {
-                Block<Image> imagesFromUserBlock = findImagesByUserId(followed.getId(), userId, 0, 100000);
-                List<Image> imagesFromUser = imagesFromUserBlock.getItems();
-                for (Image image : imagesFromUser) {
-                    if (!imageSeenInFeedDao.existsByUserAndImage(user, image)) {
-                        allImages.add(image);
-                    }
-                }
-            }
+            addImagesFromCategoriesOfInterest(categoriesOfInterest, feedImages, user);
 
-            // Get liked images by user
-            Block<Image> imagesLikedBlock = findImagesLikedByUser(userId, userId, true, 0, 100000);
-            List<Image> imagesLiked = imagesLikedBlock.getItems();
-            for (Image image : imagesLiked) {
-                if (!image.getHidden()) {
-                    List<Tag> tags = findImageTags(image.getId(), userId);
-                    for (Tag tag : tags) {
-                        if (!categories.contains(tag.getCategory())) {
-                            categories.add(tag.getCategory());
-                        }
-                    }
-                }
-            }
-
-            // Get liked tags by user
-            Block<Tag> tagsLikedBlock = findTagsLikedByUser(userId, userId, true, 0, 100000);
-            List<Tag> tagsLiked = tagsLikedBlock.getItems();
-            for (Tag tag : tagsLiked) {
-                if (!tag.getImage().getHidden()) {
-                    if (!categories.contains(tag.getCategory())) {
-                        categories.add(tag.getCategory());
-                    }
-                }
-            }
-
-            // Get images from categories of interest
-            for (Category category : categories) {
-                Block<Image> imagesInterestedBlock = findImages(category.getId(), "", 0, 100000);
-                List<Image> imagesInterested = imagesInterestedBlock.getItems();
-                for (Image image : imagesInterested) {
-                    if (!allImages.contains(image) && !imageSeenInFeedDao.existsByUserAndImage(user, image)) {
-                        allImages.add(image);
-                    }
-                }
-            }
-
-            for (Image image : allImages) {
-                Long numImageLikes = getNumImageLikes(image.getId());
-                imagesWithLikes.add(new ImageWithLikes(image, numImageLikes));
-            }
-
-            Collections.sort(imagesWithLikes, Comparator.comparingLong(ImageWithLikes::getNumImageLikes).reversed());
-
-            for (ImageWithLikes imageWithLikes : imagesWithLikes) {
-                allImagesSorted.add(imageWithLikes.getImage());
-            }
+            sortImagesByLikes(feedImages);
 
         }
 
-        Block<Image> otherImagesBlock = findImages(null, "", 0, 1000);
-        otherImages = otherImagesBlock.getItems();
+        addOtherImagesOfPossibleInterest(userId, feedImages, user);
+
+        return applyFeedPagination(page, size, feedImages);
+
+    }
+
+    private static Block<Image> applyFeedPagination(int page, int size, List<Image> feedImages) {
+
+        int start = Math.min(page * size, feedImages.size());
+
+        int end = Math.min((page + 1) * size, feedImages.size());
+
+        List<Image> pagedImages = feedImages.subList(start, end);
+
+        boolean hasNext = end < feedImages.size();
+
+        return new Block<>(pagedImages, hasNext);
+
+    }
+
+    private void addOtherImagesOfPossibleInterest(Long userId, List<Image> feedImages, User user) throws InstanceNotFoundException {
+
+        List<ImageWithLikes> otherImagesWithLikes = new ArrayList<>();
+        List<Image> otherImages = findImages(null, "", 0, 1000).getItems();
 
         for (Image image : otherImages) {
-            if (!allImagesSorted.contains(image) &&
-                    (userId != 0 ? !imageSeenInFeedDao.existsByUserAndImage(user, image) : true)) {
+            if (!feedImages.contains(image) &&
+                    (userId == 0 || !imageSeenInFeedDao.existsByUserAndImage(user, image))) {
                 Long numImageLikes = getNumImageLikes(image.getId());
                 otherImagesWithLikes.add(new ImageWithLikes(image, numImageLikes));
             }
@@ -1342,23 +1111,111 @@ public class ImageServiceImpl implements ImageService {
 
         Collections.sort(otherImagesWithLikes, Comparator.comparingLong(ImageWithLikes::getNumImageLikes).reversed());
 
-        for (ImageWithLikes imageWithLikes : otherImagesWithLikes) {
-            allImagesSorted.add(imageWithLikes.getImage());
-        }
-
-        // Apply pagination after gathering all images
-        int start = Math.min(page * size, allImagesSorted.size());
-
-        int end = Math.min((page + 1) * size, allImagesSorted.size());
-
-        List<Image> pagedImages = allImagesSorted.subList(start, end);
-
-        boolean hasNext = end < allImagesSorted.size();
-
-        return new Block<>(pagedImages, hasNext);
+        feedImages.addAll(ImageWithLikes.toList(otherImagesWithLikes));
 
     }
 
+    private void sortImagesByLikes(List<Image> feedImages) throws InstanceNotFoundException {
+
+        List<ImageWithLikes> imagesWithLikes = new ArrayList<>();
+
+        for (Image image : feedImages) {
+            Long numImageLikes = getNumImageLikes(image.getId());
+            imagesWithLikes.add(new ImageWithLikes(image, numImageLikes));
+        }
+
+        Collections.sort(imagesWithLikes, Comparator.comparingLong(ImageWithLikes::getNumImageLikes).reversed());
+
+        feedImages.clear();
+        feedImages.addAll(ImageWithLikes.toList(imagesWithLikes));
+
+    }
+
+    private void addImagesFromCategoriesOfInterest(List<Category> categories, List<Image> feedImages, User user) {
+
+        for (Category category : categories) {
+            Block<Image> imagesInterestedBlock = findImages(category.getId(), "", 0, 100000);
+            List<Image> imagesInterested = imagesInterestedBlock.getItems();
+
+            for (Image image : imagesInterested) {
+                if (!feedImages.contains(image) && !imageSeenInFeedDao.existsByUserAndImage(user, image)) {
+                    feedImages.add(image);
+                }
+            }
+        }
+
+    }
+
+    private List<Category> findCategoriesOfInterest(Long userId) throws PermissionException, InstanceNotFoundException, HiddenImageException {
+
+        List<Category> categoriesOfInterest = new ArrayList<>();
+
+        categoriesOfInterest.addAll(getCategoriesInImagesLikedByUser(userId));
+        categoriesOfInterest.addAll(getCategoriesInTagsLikedByUser(userId));
+
+        return categoriesOfInterest;
+
+    }
+
+    private List<Category> getCategoriesInTagsLikedByUser(Long userId) throws InstanceNotFoundException, PermissionException {
+
+        List<Category> categoriesInTagsLikedByUser = new ArrayList<>();
+
+        Block<Tag> tagsLikedBlock = findTagsLikedByUser(userId, userId, true, 0, 100000);
+        List<Tag> tagsLiked = tagsLikedBlock.getItems();
+
+        for (Tag tag : tagsLiked) {
+            if (!tag.getImage().getHidden()) {
+                if (!categoriesInTagsLikedByUser.contains(tag.getCategory())) {
+                    categoriesInTagsLikedByUser.add(tag.getCategory());
+                }
+            }
+        }
+
+        return categoriesInTagsLikedByUser;
+
+    }
+
+    private List<Category> getCategoriesInImagesLikedByUser(Long userId) throws InstanceNotFoundException, PermissionException, HiddenImageException {
+
+        List<Category> categoriesInImagesLikedByUser = new ArrayList<>();
+
+        Block<Image> imagesLikedBlock = findImagesLikedByUser(userId, userId, true, 0, 100000);
+        List<Image> imagesLiked = imagesLikedBlock.getItems();
+
+        for (Image image : imagesLiked) {
+            if (!image.getHidden()) {
+                List<Tag> tags = findImageTags(image.getId(), userId);
+
+                for (Tag tag : tags) {
+                    if (!categoriesInImagesLikedByUser.contains(tag.getCategory())) {
+                        categoriesInImagesLikedByUser.add(tag.getCategory());
+                    }
+                }
+            }
+        }
+
+        return categoriesInImagesLikedByUser;
+
+    }
+
+    private void addFollowedUsersImages(Long userId, User user, List<Image> feedImages) throws InstanceNotFoundException, PermissionException {
+
+        Block<User> userFollowedBlock = userService.findUserFollowed(userId, userId, true, 0, 100000);
+        List<User> userFollowed = userFollowedBlock.getItems();
+
+        for (User followed : userFollowed) {
+            Block<Image> imagesFromUserBlock = findImagesByUserId(followed.getId(), userId, 0, 100000);
+            List<Image> imagesFromUser = imagesFromUserBlock.getItems();
+
+            for (Image image : imagesFromUser) {
+                if (!imageSeenInFeedDao.existsByUserAndImage(user, image)) {
+                    feedImages.add(image);
+                }
+            }
+        }
+
+    }
 
 
     @Override
@@ -1372,7 +1229,7 @@ public class ImageServiceImpl implements ImageService {
             throw new PermissionException();
         }
 
-        ImageSeenInFeed imageSeenInFeed = new ImageSeenInFeed(user, image);
+        ImageSeenInFeed imageSeenInFeed = ImageSeenInFeed.createNew(user, image);
 
         imageSeenInFeedDao.save(imageSeenInFeed);
 
@@ -1392,36 +1249,7 @@ public class ImageServiceImpl implements ImageService {
             throw new ReportAlreadyGivenException();
         }
 
-        ImageReport imageReport = new ImageReport(
-                null, explanation, false, LocalDateTime.now(), user, imageReported);
-
-        if (Objects.equals(reason, "IDENTITY_FRAUD")) {
-            imageReport.setReason(UserReport.Reason.IDENTITY_FRAUD);
-        }
-
-        if (Objects.equals(reason, "UNDER_16")) {
-            imageReport.setReason(UserReport.Reason.UNDER_16);
-        }
-
-        if (Objects.equals(reason, "SPAM")) {
-            imageReport.setReason(UserReport.Reason.SPAM);
-        }
-
-        if (Objects.equals(reason, "NAKED_OR_SEXUAL_ACTIVITY")) {
-            imageReport.setReason(UserReport.Reason.NAKED_OR_SEXUAL_ACTIVITY);
-        }
-
-        if (Objects.equals(reason, "VIOLENCE")) {
-            imageReport.setReason(UserReport.Reason.VIOLENCE);
-        }
-
-        if (Objects.equals(reason, "BULLYING")) {
-            imageReport.setReason(UserReport.Reason.BULLYING);
-        }
-
-        if (Objects.equals(reason, "FRAUD")) {
-            imageReport.setReason(UserReport.Reason.FRAUD);
-        }
+        ImageReport imageReport = ImageReport.createNew(UserReport.Reason.valueOf(reason), explanation, user, imageReported);
 
         imageReportDao.save(imageReport);
 

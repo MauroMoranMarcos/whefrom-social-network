@@ -15,23 +15,14 @@ public class UserPenalty {
     public UserPenalty() {
     }
 
-    public UserPenalty(Long id, LocalDate silencedUntil, LocalDate blockedUntil, User user) {
-        this.id = id;
-        this.silencedUntil = silencedUntil;
-        this.blockedUntil = blockedUntil;
-        this.user = user;
+    public static UserPenalty createNew(User user) {
+        return new UserPenalty(user);
     }
 
-    public UserPenalty(LocalDate silencedUntil, LocalDate blockedUntil, User user) {
-        this.silencedUntil = silencedUntil;
-        this.blockedUntil = blockedUntil;
+    private UserPenalty(User user) {
         this.user = user;
-    }
-
-    public UserPenalty(Long id, LocalDate silencedUntil, LocalDate blockedUntil) {
-        this.id = id;
-        this.silencedUntil = silencedUntil;
-        this.blockedUntil = blockedUntil;
+        this.silencedUntil = LocalDate.now().minusYears(1);
+        this.blockedUntil = LocalDate.now().minusYears(1);
     }
 
     @Id
@@ -48,16 +39,32 @@ public class UserPenalty {
         return silencedUntil;
     }
 
-    public void setSilencedUntil(LocalDate silencedUntil) {
+    private void setSilencedUntil(LocalDate silencedUntil) {
         this.silencedUntil = silencedUntil;
+    }
+
+    public void silenceUntil(LocalDate silencedUntil) {
+        this.silencedUntil = silencedUntil;
+    }
+
+    public void resetSilence() {
+        this.silencedUntil = LocalDate.now().minusYears(1);
     }
 
     public LocalDate getBlockedUntil() {
         return blockedUntil;
     }
 
-    public void setBlockedUntil(LocalDate blockedUntil) {
+    private void setBlockedUntil(LocalDate blockedUntil) {
         this.blockedUntil = blockedUntil;
+    }
+
+    public void blockUntil(LocalDate blockedUntil) {
+        this.blockedUntil = blockedUntil;
+    }
+
+    public void resetBlock() {
+        this.blockedUntil = LocalDate.now().minusYears(1);
     }
 
     @OneToOne(optional = false, fetch = FetchType.LAZY)

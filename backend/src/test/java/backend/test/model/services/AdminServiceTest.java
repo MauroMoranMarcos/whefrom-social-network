@@ -1,5 +1,9 @@
 package backend.test.model.services;
 
+import backend.model.daos.CategoryDao;
+import backend.model.daos.ImageReportDao;
+import backend.model.daos.UserPenaltyDao;
+import backend.model.daos.UserReportDao;
 import backend.model.entities.*;
 
 import backend.model.exceptions.*;
@@ -57,17 +61,22 @@ public class AdminServiceTest {
     private final byte[] profilePicture = new byte[] {0x12, 0x34, 0x56, 0x78};
 
     private Category createCategory(String name) {
-        return new Category(name);
+        return Category.createNew(name);
     }
 
     private User createAdmin(String userName) {
-        return new User(userName, "password", "admin", "about", "email@email.com",
-                "111-111-111", profilePicture, User.RoleType.ADMIN_USER);
+        return User.createNew(userName, "password", "admin", "admin", "about", "email@email.com",
+                LocalDate.now().minusYears(19), "111-111-111", profilePicture, User.RoleType.ADMIN_USER, "");
     }
 
     private User createUser(String userName) {
-        return new User(userName, "password", "name", "surname", "about", "email@email.com",
-                LocalDate.now().minusYears(19), "111-111-111", profilePicture, User.RoleType.NORMAL_USER);
+        return User.createNew(userName, "password", "user", "user", "about", "email@email.com",
+                LocalDate.now().minusYears(19), "111-111-111", profilePicture, User.RoleType.NORMAL_USER, "");
+    }
+
+    private User createUser(String userName, String email) {
+        return User.createNew(userName, "password", "user", "user", "about", email,
+                LocalDate.now().minusYears(19), "111-111-111", profilePicture, User.RoleType.NORMAL_USER, "");
     }
 
     @Test
@@ -120,7 +129,7 @@ public class AdminServiceTest {
         Category category2 = createCategory("category2");
         Category category3 = createCategory("category3");
 
-        category1.setActive(false);
+        category1.deactivate();
 
         categoryDao.save(category1);
         categoryDao.save(category3);
@@ -139,7 +148,7 @@ public class AdminServiceTest {
         Category category2 = createCategory("category2");
         Category category3 = createCategory("category3");
 
-        category1.setActive(false);
+        category1.deactivate();
 
         categoryDao.save(category1);
         categoryDao.save(category3);
@@ -281,8 +290,6 @@ public class AdminServiceTest {
 
         Image image1 = imageService.uploadImage(
                 "title1", "description1", "location1", profilePicture, user1.getId());
-        Image image2 = imageService.uploadImage(
-                "title2", "description2", "location2", profilePicture, user1.getId());
         Image image3 = imageService.uploadImage(
                 "title3", "description3", "location3", profilePicture, user2.getId());
         Image image4 = imageService.uploadImage(
@@ -469,8 +476,7 @@ public class AdminServiceTest {
         userService.signUp(admin);
         User user1 = createUser("user1");
         userService.signUp(user1);
-        User user2 = createUser("user2");
-        user2.setEmail("mauro.moranm@gmail.com");
+        User user2 = createUser("user2", "mauro.moranm@gmail.com");
         userService.signUp(user2);
 
         Long userReportId = userService.reportUser(user1.getId(), user2.getId(), "SPAM", "explanation");
@@ -484,8 +490,7 @@ public class AdminServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        User user2 = createUser("user2");
-        user2.setEmail("mauro.moranm@gmail.com");
+        User user2 = createUser("user2", "mauro.moranm@gmail.com");
         userService.signUp(user2);
 
         Long userReportId = userService.reportUser(user1.getId(), user2.getId(), "SPAM", "explanation");
@@ -516,8 +521,7 @@ public class AdminServiceTest {
         userService.signUp(admin);
         User user1 = createUser("user1");
         userService.signUp(user1);
-        User user2 = createUser("user2");
-        user2.setEmail("mauro.moranm@gmail.com");
+        User user2 = createUser("user2", "mauro.moranm@gmail.com");
         userService.signUp(user2);
 
         Image image = imageService.uploadImage(
@@ -535,8 +539,7 @@ public class AdminServiceTest {
 
         User user1 = createUser("user1");
         userService.signUp(user1);
-        User user2 = createUser("user2");
-        user2.setEmail("mauro.moranm@gmail.com");
+        User user2 = createUser("user2", "mauro.moranm@gmail.com");
         userService.signUp(user2);
 
         Image image = imageService.uploadImage(

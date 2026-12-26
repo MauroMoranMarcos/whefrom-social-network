@@ -1,5 +1,8 @@
 package backend.model.services;
 
+import backend.model.daos.ImageDao;
+import backend.model.daos.UserDao;
+import backend.model.daos.UserSettingsDao;
 import backend.model.entities.*;
 import backend.model.exceptions.InstanceNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;

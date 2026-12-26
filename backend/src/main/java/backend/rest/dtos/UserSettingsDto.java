@@ -2,14 +2,11 @@ package backend.rest.dtos;
 
 public class UserSettingsDto {
 
-    private Long id;
-    private Boolean privacyPublic;
-    private Boolean notifyMe;
-    private Boolean showUplRewardHelp;
-    private Boolean showUplImageHelp;
-
-    public UserSettingsDto() {
-    }
+    private final Long id;
+    private final Boolean privacyPublic;
+    private final Boolean notifyMe;
+    private final Boolean showUplRewardHelp;
+    private final Boolean showUplImageHelp;
 
     public UserSettingsDto(Long id, Boolean privacyPublic, Boolean notifyMe, Boolean showUplRewardHelp, Boolean showUplImageHelp) {
         this.id = id;
@@ -23,39 +20,20 @@ public class UserSettingsDto {
         return id;
     }
 
-    public void setId(Long id) {
-        this.id = id;
-    }
-
     public Boolean getPrivacyPublic() {
         return privacyPublic;
-    }
-
-    public void setPrivacyPublic(Boolean privacyPublic) {
-        this.privacyPublic = privacyPublic;
     }
 
     public Boolean getNotifyMe() {
         return notifyMe;
     }
 
-    public void setNotifyMe(Boolean notifyMe) {
-        this.notifyMe = notifyMe;
-    }
-
     public Boolean getShowUplRewardHelp() {
         return showUplRewardHelp;
-    }
-
-    public void setShowUplRewardHelp(Boolean showUplRewardHelp) {
-        this.showUplRewardHelp = showUplRewardHelp;
     }
 
     public Boolean getShowUplImageHelp() {
         return showUplImageHelp;
     }
 
-    public void setShowUplImageHelp(Boolean showUplImageHelp) {
-        this.showUplImageHelp = showUplImageHelp;
-    }
 }

@@ -9,16 +9,14 @@ public class FollowRequest {
     private User user;
     private User userToFollow;
 
-    public FollowRequest() {
+    protected FollowRequest() {
     }
 
-    public FollowRequest(Long id, User user, User userToFollow) {
-        this.id = id;
-        this.user = user;
-        this.userToFollow = userToFollow;
+    public static FollowRequest createNew(User user, User userToFollow) {
+        return new FollowRequest(user, userToFollow);
     }
 
-    public FollowRequest(User user, User userToFollow) {
+    private FollowRequest(User user, User userToFollow) {
         this.user = user;
         this.userToFollow = userToFollow;
     }
@@ -29,7 +27,7 @@ public class FollowRequest {
         return id;
     }
 
-    public void setId(Long id) {
+    private void setId(Long id) {
         this.id = id;
     }
 
@@ -39,7 +37,7 @@ public class FollowRequest {
         return user;
     }
 
-    public void setUser(User user) {
+    private void setUser(User user) {
         this.user = user;
     }
 
@@ -49,7 +47,7 @@ public class FollowRequest {
         return userToFollow;
     }
 
-    public void setUserToFollow(User userToFollow) {
+    private void setUserToFollow(User userToFollow) {
         this.userToFollow = userToFollow;
     }
 }

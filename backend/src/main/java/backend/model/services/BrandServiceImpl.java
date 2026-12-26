@@ -1,34 +1,29 @@
 package backend.model.services;
 
+import backend.model.daos.*;
 import backend.model.entities.*;
 import backend.model.exceptions.*;
+import backend.model.services.emails.EmailService;
+import backend.model.services.rewardLogic.FilterRewardsFactory;
+import backend.model.services.rewardLogic.FilterRewardsStrategy;
+import backend.model.services.rewardLogic.FilterRewardsType;
+import backend.model.services.rewardLogic.RewardsHelper;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.PageRequest;
+import org.springframework.context.MessageSource;
 import org.springframework.data.domain.Slice;
-import org.springframework.data.domain.SliceImpl;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.io.FileInputStream;
-import java.io.IOException;
-import java.io.InputStream;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.*;
 
 @Service
 @Transactional
 public class BrandServiceImpl implements BrandService {
 
-    private final String SENDER_EMAIL = "tfgwhefrom@gmail.com";
-    private Properties properties = new Properties();
-    private InputStream inputStream = null;
-
     @Autowired
-    private JavaMailSender mailSender;
+    private MessageSource messageSource;
 
     @Autowired
     private PermissionChecker permissionChecker;
@@ -38,6 +33,9 @@ public class BrandServiceImpl implements BrandService {
 
     @Autowired
     private ImageService imageService;
+
+    @Autowired
+    private EmailService emailService;
 
     @Autowired
     private UserDao userDao;
@@ -57,6 +55,16 @@ public class BrandServiceImpl implements BrandService {
     @Autowired
     private VerificationRequestDao verificationRequestDao;
 
+    @Autowired
+    private RewardsHelper rewardsHelper;
+
+    @Autowired
+    private final FilterRewardsFactory filterRewardsStrategyFactory;
+
+    public BrandServiceImpl(FilterRewardsFactory filterRewardsStrategyFactory) {
+        this.filterRewardsStrategyFactory = filterRewardsStrategyFactory;
+    }
+
     @Override
     public void signUp(User user) throws DuplicateInstanceException {
 
@@ -64,18 +72,11 @@ public class BrandServiceImpl implements BrandService {
             throw new DuplicateInstanceException("project.entities.user", user.getUserName());
         }
 
-        UserSettings userSettings = new UserSettings(user);
-
-        UserPenalty userPenalty = new UserPenalty(LocalDate.now().minusYears(1), LocalDate.now().minusYears(1), user);
-
-        user.setPassword(passwordEncoder.encode(user.getPassword()));
-        user.setRole(User.RoleType.BRAND_USER);
-        user.setUserSettings(userSettings);
-        user.setUserPenalty(userPenalty);
+        user.initBrandUser(user, passwordEncoder.encode(user.getPassword()));
 
         userDao.save(user);
-        userSettingsDao.save(userSettings);
-        userPenaltyDao.save(userPenalty);
+        userSettingsDao.save(user.getUserSettings());
+        userPenaltyDao.save(user.getUserPenalty());
 
     }
 
@@ -122,8 +123,7 @@ public class BrandServiceImpl implements BrandService {
             throw new InvalidEndDateException();
         }
 
-        Reward reward = new Reward(name, description, LocalDateTime.now(), endDate, pointsCost, publicationsNeeded,
-                stock, imgFile, false, brand);
+        Reward reward = Reward.createNew(name, description, endDate, pointsCost, publicationsNeeded, stock, imgFile, brand);
 
         rewardDao.save(reward);
 
@@ -153,7 +153,7 @@ public class BrandServiceImpl implements BrandService {
             throw new RewardAlreadyHiddenException();
         }
 
-        reward.setHidden(true);
+        reward.hide();
 
         return reward.getHidden();
 
@@ -181,7 +181,7 @@ public class BrandServiceImpl implements BrandService {
             throw new RewardNotHiddenException();
         }
 
-        reward.setHidden(false);
+        reward.show();
 
         return reward.getHidden();
 
@@ -227,150 +227,29 @@ public class BrandServiceImpl implements BrandService {
 
     }
 
-    private Block<Reward> filterRewards(Slice<Reward> slice, User userLogged, Boolean showOnlyClaimable,
-                                        int page, int size)
-            throws PermissionException, InstanceNotFoundException, HiddenImageException {
-
-        List<Reward> rewards = slice.getContent();
-
-        List<Reward> rewardsFiltered = new ArrayList<>();
-
-        if (userLogged == null || !showOnlyClaimable) {
-            return new Block<>(slice.getContent(), slice.hasNext());
-        }
-
-        for (Reward reward : rewards) {
-            if ((userLogged.getUserPoints().getPoints() >= reward.getPointsCost())
-                    && reward.getStock() > 0
-                    && reward.getEndDate().isAfter(LocalDate.now().minusDays(1))
-                    && !rewardClaimedDao.existsByUserAndReward(userLogged, reward)
-                    && userHasEnoughPublicationsFromBrand(userLogged, reward)) {
-                rewardsFiltered.add(reward);
-            }
-        }
-
-        int start = Math.min(page * size, rewardsFiltered.size());
-
-        int end = Math.min((page + 1) * size, rewardsFiltered.size());
-
-        List<Reward> pagedRewards = rewardsFiltered.subList(start, end);
-
-        boolean hasNext = end < rewardsFiltered.size();
-
-        return new Block<>(pagedRewards, hasNext);
-
-    }
-
     @Override
     public Block<Reward> findRewards(Long brandId, Long userLoggedId, String filterType, Boolean showOnlyClaimable,
-                                     int page, int size)
-            throws InstanceNotFoundException, PermissionException, HiddenImageException {
+                                     int page, int size) throws InstanceNotFoundException, PermissionException, HiddenImageException {
 
-        User brand = new User();
-        User userLogged = new User();
+        User brand = brandId != 0 ? permissionChecker.checkUser(brandId) : null;
+        User userLogged = userLoggedId != 0 ? permissionChecker.checkUser(userLoggedId) : null;
         boolean sameBrand = false;
-
-        if (brandId != 0) {
-            brand = permissionChecker.checkUser(brandId);
-        }
-
-        if (userLoggedId != 0) {
-            userLogged = permissionChecker.checkUser(userLoggedId);
-        }
 
         if (brandId != 0 && userLoggedId != 0) {
             sameBrand = brand.equals(userLogged);
         }
 
-        if (Objects.equals(filterType, "CREATION_DATE_DESC")) {
-            Slice<Reward> slice = rewardDao.find(brandId, sameBrand, Reward.FilterType.CREATION_DATE_DESC, page, size);
+        Slice<Reward> slice = rewardDao.find(brandId, sameBrand, FilterRewardsType.valueOf(filterType), page, size);
 
-            return filterRewards(slice, userLogged, showOnlyClaimable, page, size);
-        }
-        if (Objects.equals(filterType, "CREATION_DATE_ASC")) {
-            Slice<Reward> slice = rewardDao.find(brandId, sameBrand, Reward.FilterType.CREATION_DATE_ASC, page, size);
+        FilterRewardsStrategy strategy = filterRewardsStrategyFactory.getStrategy(FilterRewardsType.valueOf(filterType));
 
-            return filterRewards(slice, userLogged, showOnlyClaimable, page, size);
-        }
-        if (Objects.equals(filterType, "POINTS_COST_DESC")) {
-            Slice<Reward> slice = rewardDao.find(brandId, sameBrand, Reward.FilterType.POINTS_COST_DESC, page, size);
-
-            return filterRewards(slice, userLogged, showOnlyClaimable, page, size);
-        }
-        if (Objects.equals(filterType, "POINTS_COST_ASC")) {
-            Slice<Reward> slice = rewardDao.find(brandId, sameBrand, Reward.FilterType.POINTS_COST_ASC, page, size);
-
-            return filterRewards(slice, userLogged, showOnlyClaimable, page, size);
-        }
-        if (Objects.equals(filterType, "STOCK_DESC")) {
-            Slice<Reward> slice = rewardDao.find(brandId, sameBrand, Reward.FilterType.STOCK_DESC, page, size);
-
-            return filterRewards(slice, userLogged, showOnlyClaimable, page, size);
-        }
-        if (Objects.equals(filterType, "STOCK_ASC")) {
-            Slice<Reward> slice = rewardDao.find(brandId, sameBrand, Reward.FilterType.STOCK_ASC, page, size);
-
-            return filterRewards(slice, userLogged, showOnlyClaimable, page, size);
-        }
-        if (Objects.equals(filterType, "STOCK_ASC_ONLY_IN_STOCK")) {
-
-            Slice<Reward> slice = rewardDao.find(brandId, sameBrand, Reward.FilterType.STOCK_ASC_ONLY_IN_STOCK, page, size);
-
-            if (userLoggedId == 0) {
-                return new Block<>(slice.getContent(), slice.hasNext());
-            }
-
-            List<Reward> rewards = slice.getContent();
-
-            List<Reward> rewardsFiltered = new ArrayList<>();
-
-            for (Reward reward : rewards) {
-                if (reward.getEndDate().isAfter(LocalDate.now().minusDays(1))
-                        && !rewardClaimedDao.existsByUserAndReward(userLogged, reward)) {
-                    rewardsFiltered.add(reward);
-                }
-
-                if (rewardsFiltered.size() > 10) {
-                    break;
-                }
-            }
-
-            Slice<Reward> sliceModified = new SliceImpl<>(rewardsFiltered, PageRequest.of(page, size), slice.hasNext());
-
-            return new Block<>(sliceModified.getContent(), slice.hasNext());
-        }
-
-        return null;
-
-    }
-
-    private Boolean userHasEnoughPublicationsFromBrand(User user, Reward reward)
-            throws PermissionException, InstanceNotFoundException, HiddenImageException {
-
-        Long numPublications = 0L;
-
-        List<Image> images = imageService.findImagesByUserId(user.getId(), user.getId(), 0, 100000).getItems();
-
-        for (Image image : images) {
-            if (!image.getHidden()) {
-                List<Tag> tags = imageService.findImageTags(image.getId(), user.getId());
-
-                for (Tag tag : tags) {
-                    if (tag.getBrand() == reward.getBrand()) {
-                        numPublications += 1L;
-                        break;
-                    }
-                }
-            }
-        }
-
-        return numPublications >= reward.getPublicationsNeeded();
+        return strategy.findRewards(slice, userLogged, showOnlyClaimable, page, size);
 
     }
 
     @Override
     public Long claimReward(Long userId, Long rewardId) throws InstanceNotFoundException, RewardAlreadyClaimedException,
-            RewardNotClaimableException, IOException, PermissionException, HiddenImageException {
+            RewardNotClaimableException, PermissionException, HiddenImageException {
 
         User user = permissionChecker.checkUser(userId);
 
@@ -383,8 +262,7 @@ public class BrandServiceImpl implements BrandService {
         Reward reward = rewardOpt.get();
         UserPoints userPoints = user.getUserPoints();
 
-        if (reward.getStock() <= 0 || userPoints.getPoints() < reward.getPointsCost() || reward.getHidden()
-            || LocalDate.now().isAfter(reward.getEndDate()) || !userHasEnoughPublicationsFromBrand(user, reward)) {
+        if (rewardIsNotClaimable(reward, userPoints, user)) {
             throw new RewardNotClaimableException();
         }
 
@@ -392,28 +270,41 @@ public class BrandServiceImpl implements BrandService {
             throw new RewardAlreadyClaimedException();
         }
 
-        userPoints.setPoints(userPoints.getPoints() - reward.getPointsCost());
-        reward.setStock(reward.getStock() - 1L);
+        userPoints.reducePoints(reward.getPointsCost());
+        reward.reduceStock();
 
-        RewardClaimed rewardClaimed = new RewardClaimed(user, reward);
+        RewardClaimed rewardClaimed = RewardClaimed.createNew(user, reward);
         rewardClaimedDao.save(rewardClaimed);
 
-        inputStream = new FileInputStream("src/main/resources/messages_en.properties");
-        properties.load(inputStream);
-
-        SimpleMailMessage mailMessage = new SimpleMailMessage();
-
-        String mailBody = properties.getProperty("project.messages.mail.claimRewardBody");
-        String mailSubject = properties.getProperty("project.messages.mail.claimRewardSubject");
-
-        mailMessage.setFrom(SENDER_EMAIL);
-        mailMessage.setTo(user.getEmail());
-        mailMessage.setText(mailBody + "\n\n" + reward.getName() + "\n" + reward.getDescription());
-        mailMessage.setSubject(mailSubject);
-
-        mailSender.send(mailMessage);
+        sendRewardClaimedConfirmationEmail(user, reward);
 
         return rewardClaimed.getId();
+
+    }
+
+    private boolean rewardIsNotClaimable(Reward reward, UserPoints userPoints, User user)
+            throws PermissionException, InstanceNotFoundException, HiddenImageException {
+
+        return reward.getStock() <= 0 || userPoints.getPoints() < reward.getPointsCost() || reward.getHidden()
+                || LocalDate.now().isAfter(reward.getEndDate()) || !rewardsHelper.userHasEnoughPublicationsFromBrand(user, reward);
+
+    }
+
+    private void sendRewardClaimedConfirmationEmail(User user, Reward reward) {
+
+        String mailBody = messageSource.getMessage(
+                "project.messages.mail.claimRewardBody",
+                new Object[] { reward.getName(), reward.getDescription() },
+                Locale.ENGLISH
+        );
+
+        String mailSubject = messageSource.getMessage(
+                "project.messages.mail.claimRewardSubject",
+                null,
+                Locale.ENGLISH
+        );
+
+        emailService.sendEmail(user.getEmail(), mailSubject, mailBody);
 
     }
 
@@ -497,7 +388,7 @@ public class BrandServiceImpl implements BrandService {
             throw new VerificationRequestAlreadyExists();
         }
 
-        VerificationRequest verificationRequest = new VerificationRequest(LocalDateTime.now(), brand);
+        VerificationRequest verificationRequest = VerificationRequest.createNew(brand);
 
         verificationRequestDao.save(verificationRequest);
 

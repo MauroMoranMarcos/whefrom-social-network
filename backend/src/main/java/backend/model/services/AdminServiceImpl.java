@@ -1,20 +1,17 @@
 package backend.model.services;
 
+import backend.model.daos.*;
 import backend.model.entities.*;
 import backend.model.exceptions.*;
+import backend.model.services.emails.EmailService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.MessageSource;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.domain.Sort;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.io.FileInputStream;
-import java.io.FileNotFoundException;
-import java.io.IOException;
-import java.io.InputStream;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -23,15 +20,14 @@ import java.util.*;
 @Transactional
 public class AdminServiceImpl implements AdminService {
 
-    private final String SENDER_EMAIL = "tfgwhefrom@gmail.com";
-    private Properties properties = new Properties();
-    private InputStream inputStream = null;
+    @Autowired
+    private MessageSource messageSource;
+
+    @Autowired
+    private EmailService emailService;
 
     @Autowired
     private ImageService imageService;
-
-    @Autowired
-    private JavaMailSender mailSender;
 
     @Autowired
     private CategoryDao categoryDao;
@@ -61,11 +57,7 @@ public class AdminServiceImpl implements AdminService {
             throw new DuplicateInstanceException("project.entities.category", name);
         }
 
-        Category category = new Category(name);
-
-        if (active != null) {
-            category.setActive(active);
-        }
+        Category category = Category.createNew(name, active);
 
         categoryDao.save(category);
 
@@ -108,8 +100,7 @@ public class AdminServiceImpl implements AdminService {
 
         Category category = categoryopt.get();
 
-        category.setName(name);
-        category.setActive(status);
+        category.updateCategory(name, status);
 
         return category;
 
@@ -136,7 +127,7 @@ public class AdminServiceImpl implements AdminService {
 
         User admin = permissionChecker.checkUser(userId);
 
-        if (!admin.getRole().equals(User.RoleType.ADMIN_USER)) {
+        if (!isAdmin(admin.getRole())) {
             throw new PermissionException();
         }
 
@@ -169,7 +160,7 @@ public class AdminServiceImpl implements AdminService {
 
         User admin = permissionChecker.checkUser(userLoggedId);
 
-        if (!Objects.equals(admin.getRole(), User.RoleType.ADMIN_USER)) {
+        if (!isAdmin(admin.getRole())) {
             throw new PermissionException();
         }
 
@@ -185,7 +176,7 @@ public class AdminServiceImpl implements AdminService {
 
         User admin = permissionChecker.checkUser(userLoggedId);
 
-        if (!Objects.equals(admin.getRole(), User.RoleType.ADMIN_USER)) {
+        if (!isAdmin(admin.getRole())) {
             throw new PermissionException();
         }
 
@@ -205,7 +196,7 @@ public class AdminServiceImpl implements AdminService {
 
         User admin = permissionChecker.checkUser(userLoggedId);
 
-        if (!Objects.equals(admin.getRole(), User.RoleType.ADMIN_USER)) {
+        if (!isAdmin(admin.getRole())) {
             throw new PermissionException();
         }
 
@@ -221,7 +212,7 @@ public class AdminServiceImpl implements AdminService {
 
         User admin = permissionChecker.checkUser(userLoggedId);
 
-        if (!Objects.equals(admin.getRole(), User.RoleType.ADMIN_USER)) {
+        if (!isAdmin(admin.getRole())) {
             throw new PermissionException();
         }
 
@@ -237,11 +228,11 @@ public class AdminServiceImpl implements AdminService {
 
     @Override
     public void warnUserReportWithEmail(Long userLoggedId, Long userReportId, String warning)
-            throws InstanceNotFoundException, PermissionException, IOException {
+            throws InstanceNotFoundException, PermissionException {
 
         User admin = permissionChecker.checkUser(userLoggedId);
 
-        if (!Objects.equals(admin.getRole(), User.RoleType.ADMIN_USER)) {
+        if (!isAdmin(admin.getRole())) {
             throw new PermissionException();
         }
 
@@ -253,29 +244,16 @@ public class AdminServiceImpl implements AdminService {
 
         User userReported = userReportOpt.get().getUserReported();
 
-        inputStream = new FileInputStream("src/main/resources/messages_en.properties");
-        properties.load(inputStream);
-
-        SimpleMailMessage mailMessage = new SimpleMailMessage();
-
-        String mailBody = properties.getProperty("project.messages.mail.reportWarningBody");
-        String mailSubject = properties.getProperty("project.messages.mail.reportWarningSubject");
-
-        mailMessage.setFrom(SENDER_EMAIL);
-        mailMessage.setTo(userReported.getEmail());
-        mailMessage.setText(mailBody + "\n\n" + warning);
-        mailMessage.setSubject(mailSubject);
-
-        mailSender.send(mailMessage);
+        sendEmailToWarnUser(userReported.getEmail(), warning);
 
     }
 
     @Override
-    public void warnImageReportWithEmail(Long userLoggedId, Long imageReportId, String warning) throws InstanceNotFoundException, PermissionException, IOException {
+    public void warnImageReportWithEmail(Long userLoggedId, Long imageReportId, String warning) throws InstanceNotFoundException, PermissionException {
 
         User admin = permissionChecker.checkUser(userLoggedId);
 
-        if (!Objects.equals(admin.getRole(), User.RoleType.ADMIN_USER)) {
+        if (!isAdmin(admin.getRole())) {
             throw new PermissionException();
         }
 
@@ -287,20 +265,7 @@ public class AdminServiceImpl implements AdminService {
 
         User userReported = imageReportOpt.get().getImageReported().getUser();
 
-        inputStream = new FileInputStream("src/main/resources/messages_en.properties");
-        properties.load(inputStream);
-
-        SimpleMailMessage mailMessage = new SimpleMailMessage();
-
-        String mailBody = properties.getProperty("project.messages.mail.reportWarningBody");
-        String mailSubject = properties.getProperty("project.messages.mail.reportWarningSubject");
-
-        mailMessage.setFrom(SENDER_EMAIL);
-        mailMessage.setTo(userReported.getEmail());
-        mailMessage.setText(mailBody + "\n\n" + warning);
-        mailMessage.setSubject(mailSubject);
-
-        mailSender.send(mailMessage);
+        sendEmailToWarnUser(userReported.getEmail(), warning);
 
     }
 
@@ -310,7 +275,7 @@ public class AdminServiceImpl implements AdminService {
 
         User admin = permissionChecker.checkUser(userLoggedId);
 
-        if (!Objects.equals(admin.getRole(), User.RoleType.ADMIN_USER)) {
+        if (!isAdmin(admin.getRole())) {
             throw new PermissionException();
         }
 
@@ -321,10 +286,8 @@ public class AdminServiceImpl implements AdminService {
         }
 
         User userReported = userReportOpt.get().getUserReported();
-        UserPenalty userPenalty = userReported.getUserPenalty();
 
-        userReported.setSilenced(true);
-        userPenalty.setSilencedUntil(silencedUntil);
+        userReported.silence(silencedUntil);
 
         return userReported.getSilenced();
 
@@ -336,7 +299,7 @@ public class AdminServiceImpl implements AdminService {
 
         User admin = permissionChecker.checkUser(userLoggedId);
 
-        if (!Objects.equals(admin.getRole(), User.RoleType.ADMIN_USER)) {
+        if (!isAdmin(admin.getRole())) {
             throw new PermissionException();
         }
 
@@ -347,10 +310,8 @@ public class AdminServiceImpl implements AdminService {
         }
 
         User userReported = imageReportOpt.get().getImageReported().getUser();
-        UserPenalty userPenalty = userReported.getUserPenalty();
 
-        userReported.setSilenced(true);
-        userPenalty.setSilencedUntil(silencedUntil);
+        userReported.silence(silencedUntil);
 
         return userReported.getSilenced();
 
@@ -362,7 +323,7 @@ public class AdminServiceImpl implements AdminService {
 
         User admin = permissionChecker.checkUser(userLoggedId);
 
-        if (!Objects.equals(admin.getRole(), User.RoleType.ADMIN_USER)) {
+        if (!isAdmin(admin.getRole())) {
             throw new PermissionException();
         }
 
@@ -373,10 +334,8 @@ public class AdminServiceImpl implements AdminService {
         }
 
         User userReported = userReportOpt.get().getUserReported();
-        UserPenalty userPenalty = userReported.getUserPenalty();
 
-        userReported.setBlocked(true);
-        userPenalty.setBlockedUntil(blockedUntil);
+        userReported.block(blockedUntil);
 
         return userReported.getBlocked();
 
@@ -388,7 +347,7 @@ public class AdminServiceImpl implements AdminService {
 
         User admin = permissionChecker.checkUser(userLoggedId);
 
-        if (!Objects.equals(admin.getRole(), User.RoleType.ADMIN_USER)) {
+        if (!isAdmin(admin.getRole())) {
             throw new PermissionException();
         }
 
@@ -399,10 +358,8 @@ public class AdminServiceImpl implements AdminService {
         }
 
         User userReported = imageReportOpt.get().getImageReported().getUser();
-        UserPenalty userPenalty = userReported.getUserPenalty();
 
-        userReported.setBlocked(true);
-        userPenalty.setBlockedUntil(blockedUntil);
+        userReported.block(blockedUntil);
 
         return userReported.getBlocked();
 
@@ -414,7 +371,7 @@ public class AdminServiceImpl implements AdminService {
 
         User admin = permissionChecker.checkUser(userLoggedId);
 
-        if (!Objects.equals(admin.getRole(), User.RoleType.ADMIN_USER)) {
+        if (!isAdmin(admin.getRole())) {
             throw new PermissionException();
         }
 
@@ -430,7 +387,7 @@ public class AdminServiceImpl implements AdminService {
             throw new ReportAlreadyResolvedException();
         }
 
-        userReport.setResolved(true);
+        userReport.resolve();
 
         return userReport.getResolved();
 
@@ -441,7 +398,7 @@ public class AdminServiceImpl implements AdminService {
 
         User admin = permissionChecker.checkUser(userLoggedId);
 
-        if (!Objects.equals(admin.getRole(), User.RoleType.ADMIN_USER)) {
+        if (!isAdmin(admin.getRole())) {
             throw new PermissionException();
         }
 
@@ -457,7 +414,7 @@ public class AdminServiceImpl implements AdminService {
             throw new ReportAlreadyResolvedException();
         }
 
-        imageReport.setResolved(true);
+        imageReport.resolve();
 
         return imageReport.getResolved();
 
@@ -469,7 +426,7 @@ public class AdminServiceImpl implements AdminService {
 
         User admin = permissionChecker.checkUser(userLoggedId);
 
-        if (!Objects.equals(admin.getRole(), User.RoleType.ADMIN_USER)) {
+        if (!isAdmin(admin.getRole())) {
             throw new PermissionException();
         }
 
@@ -484,16 +441,13 @@ public class AdminServiceImpl implements AdminService {
 
         User admin = permissionChecker.checkUser(userLoggedId);
 
-        if (!Objects.equals(admin.getRole(), User.RoleType.ADMIN_USER)) {
+        if (!isAdmin(admin.getRole())) {
             throw new PermissionException();
         }
 
         User user = permissionChecker.checkUser(userId);
 
-        UserPenalty userPenalty = findUserPenaltyByUserId(userLoggedId, userId);
-
-        userPenalty.setSilencedUntil(LocalDate.now().minusYears(1));
-        user.setSilenced(false);
+        user.unsilence();
 
         return user.getSilenced();
 
@@ -504,18 +458,15 @@ public class AdminServiceImpl implements AdminService {
 
         User admin = permissionChecker.checkUser(userLoggedId);
 
-        if (!Objects.equals(admin.getRole(), User.RoleType.ADMIN_USER)) {
+        if (!isAdmin(admin.getRole())) {
             throw new PermissionException();
         }
 
         User user = permissionChecker.checkUser(userId);
 
-        UserPenalty userPenalty = findUserPenaltyByUserId(userLoggedId, userId);
+        user.unblock();
 
-        userPenalty.setBlockedUntil(LocalDate.now().minusYears(1));
-        user.setBlocked(false);
-
-        return user.getSilenced();
+        return user.getBlocked();
 
     }
 
@@ -524,16 +475,13 @@ public class AdminServiceImpl implements AdminService {
 
         User admin = permissionChecker.checkUser(userLoggedId);
 
-        if (!Objects.equals(admin.getRole(), User.RoleType.ADMIN_USER)) {
+        if (!isAdmin(admin.getRole())) {
             throw new PermissionException();
         }
 
         User user = permissionChecker.checkUser(userId);
 
-        UserPenalty userPenalty = user.getUserPenalty();
-
-        user.setSilenced(true);
-        userPenalty.setSilencedUntil(silencedUntil);
+        user.silence(silencedUntil);
 
         return user.getSilenced();
 
@@ -544,16 +492,13 @@ public class AdminServiceImpl implements AdminService {
 
         User admin = permissionChecker.checkUser(userLoggedId);
 
-        if (!Objects.equals(admin.getRole(), User.RoleType.ADMIN_USER)) {
+        if (!isAdmin(admin.getRole())) {
             throw new PermissionException();
         }
 
         User user = permissionChecker.checkUser(userId);
 
-        UserPenalty userPenalty = user.getUserPenalty();
-
-        user.setBlocked(true);
-        userPenalty.setBlockedUntil(blockedUntil);
+        user.block(blockedUntil);
 
         return user.getBlocked();
 
@@ -565,7 +510,7 @@ public class AdminServiceImpl implements AdminService {
 
         User admin = permissionChecker.checkUser(userLoggedId);
 
-        if (!Objects.equals(admin.getRole(), User.RoleType.ADMIN_USER)) {
+        if (!isAdmin(admin.getRole())) {
             throw new PermissionException();
         }
 
@@ -581,13 +526,13 @@ public class AdminServiceImpl implements AdminService {
 
         User admin = permissionChecker.checkUser(userLoggedId);
 
-        if (!Objects.equals(admin.getRole(), User.RoleType.ADMIN_USER)) {
+        if (!isAdmin(admin.getRole())) {
             throw new PermissionException();
         }
 
         User brand = permissionChecker.checkUser(brandId);
 
-        if (!Objects.equals(brand.getRole(), User.RoleType.BRAND_USER)) {
+        if (!isBrand(brand.getRole())) {
             throw new PermissionException();
         }
 
@@ -597,7 +542,7 @@ public class AdminServiceImpl implements AdminService {
             throw new InstanceNotFoundException("project.entities.verificationRequest", brandId);
         }
 
-        brand.setVerified(true);
+        brand.verify();
 
         VerificationRequest verificationRequest = verificationRequestOpt.get();
         verificationRequestDao.delete(verificationRequest);
@@ -612,13 +557,13 @@ public class AdminServiceImpl implements AdminService {
 
         User admin = permissionChecker.checkUser(userLoggedId);
 
-        if (!Objects.equals(admin.getRole(), User.RoleType.ADMIN_USER)) {
+        if (!isAdmin(admin.getRole())) {
             throw new PermissionException();
         }
 
         User brand = permissionChecker.checkUser(brandId);
 
-        if (!Objects.equals(brand.getRole(), User.RoleType.BRAND_USER)) {
+        if (!isBrand(brand.getRole())) {
             throw new PermissionException();
         }
 
@@ -628,7 +573,7 @@ public class AdminServiceImpl implements AdminService {
             throw new InstanceNotFoundException("project.entities.verificationRequest", brandId);
         }
 
-        brand.setVerified(false);
+        brand.unverify();
 
         VerificationRequest verificationRequest = verificationRequestOpt.get();
         verificationRequestDao.delete(verificationRequest);
@@ -643,13 +588,13 @@ public class AdminServiceImpl implements AdminService {
 
         User admin = permissionChecker.checkUser(userLoggedId);
 
-        if (!Objects.equals(admin.getRole(), User.RoleType.ADMIN_USER)) {
+        if (!isAdmin(admin.getRole())) {
             throw new PermissionException();
         }
 
         User brand = permissionChecker.checkUser(brandId);
 
-        if (!Objects.equals(brand.getRole(), User.RoleType.BRAND_USER)) {
+        if (!isBrand(brand.getRole())) {
             throw new PermissionException();
         }
 
@@ -664,64 +609,81 @@ public class AdminServiceImpl implements AdminService {
         Iterable<User> users = userDao.findAll();
 
         for (User user : users) {
-            if (user.getRole().equals(User.RoleType.NORMAL_USER) || user.getRole().equals(User.RoleType.BRAND_USER)) {
+            if (!isAdmin(user.getRole())) {
                 UserPoints userPoints = user.getUserPoints();
 
-                Random random = new Random();
-
-                // Generar una hora aleatoria entre 0 y 23
-                int hour = random.nextInt(24);
-
-                // Generar minutos y segundos aleatorios entre 0 y 59
-                int minute = random.nextInt(60);
-                int second = random.nextInt(60);
-
-                // Crear el LocalDateTime con la fecha actual y la hora generada aleatoriamente
-                userPoints.setPublicationTime(LocalDateTime.of(LocalDate.now(),
-                        java.time.LocalTime.of(hour, minute, second)));
-                userPoints.setPublishedToday(false);
+                userPoints.resetPublicationTime();
             }
         }
 
     }
 
     @Scheduled(fixedRate = 60000)  // Este método se ejecutará cada minuto
-    public void sendEmailsAtScheduledTime() throws IOException {
+    public void sendEmailsAtScheduledTime() {
 
         Iterable<User> users = userDao.findAll();
 
         for (User user : users) {
             if (user.getUserSettings().getNotifyMe()) {
-                LocalDateTime now = LocalDateTime.now();
                 UserPoints userPoints = user.getUserPoints();
-                LocalDateTime publicationTime = userPoints.getPublicationTime();
 
-                if (!userPoints.getPublishedToday() && publicationTime.getHour() == now.getHour() &&
-                        publicationTime.getMinute() == now.getMinute()) {
-
-                    sendEmail(user.getEmail());
+                if (canUserPublish(userPoints)) {
+                    sendEmailToPublishToday(user.getEmail());
                 }
             }
         }
     }
 
-    private void sendEmail(String to) throws IOException {
+    private boolean canUserPublish(UserPoints userPoints) {
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime publicationTime = userPoints.getPublicationTime();
 
-        inputStream = new FileInputStream("src/main/resources/messages_en.properties");
-        properties.load(inputStream);
+        return !userPoints.getPublishedToday() && publicationTime.getHour() == now.getHour() &&
+                publicationTime.getMinute() == now.getMinute();
+    }
 
-        SimpleMailMessage mailMessage = new SimpleMailMessage();
+    private void sendEmailToPublishToday(String to) {
 
-        String mailBody = properties.getProperty("project.messages.mail.notifyUserToPublishBody");
-        String mailSubject = properties.getProperty("project.messages.mail.notifyUserToPublishSubject");
+        String mailBody = messageSource.getMessage(
+                "project.messages.mail.notifyUserToPublishBody",
+                null,
+                Locale.ENGLISH
+        );
 
-        mailMessage.setFrom(SENDER_EMAIL);
-        mailMessage.setTo(to);
-        mailMessage.setText(mailBody);
-        mailMessage.setSubject(mailSubject);
+        String mailSubject = messageSource.getMessage(
+                "project.messages.mail.notifyUserToPublishSubject",
+                null,
+                Locale.ENGLISH
+        );
 
-        mailSender.send(mailMessage);
+        emailService.sendEmail(to, mailSubject, mailBody);
 
+    }
+
+    private void sendEmailToWarnUser(String to, String warning) {
+
+        String mailBody = messageSource.getMessage(
+                "project.messages.mail.reportWarningBody",
+                new Object[] { warning },
+                Locale.ENGLISH
+        );
+
+        String mailSubject = messageSource.getMessage(
+                "project.messages.mail.reportWarningSubject",
+                null,
+                Locale.ENGLISH
+        );
+
+        emailService.sendEmail(to, mailSubject, mailBody);
+
+    }
+
+    private boolean isAdmin(User.RoleType role) {
+        return Objects.equals(role, User.RoleType.ADMIN_USER);
+    }
+
+    private boolean isBrand(User.RoleType role) {
+        return Objects.equals(role, User.RoleType.BRAND_USER);
     }
 
 }

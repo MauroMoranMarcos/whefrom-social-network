@@ -14,26 +14,20 @@ public class ImageReport {
     private User user;
     private Image imageReported;
 
-    public ImageReport() {
+    protected ImageReport() {
     }
 
-    public ImageReport(Long id, UserReport.Reason reason, String explanation, Boolean resolved, LocalDateTime date, User user, Image imageReported) {
-        this.id = id;
-        this.reason = reason;
-        this.explanation = explanation;
-        this.resolved = resolved;
-        this.date = date;
-        this.user = user;
-        this.imageReported = imageReported;
+    public static ImageReport createNew(UserReport.Reason reason, String explanation, User user, Image imageReported) {
+        return new ImageReport(reason, explanation, user, imageReported);
     }
 
-    public ImageReport(UserReport.Reason reason, String explanation, Boolean resolved, LocalDateTime date, User user, Image imageReported) {
+    private ImageReport(UserReport.Reason reason, String explanation, User user, Image imageReported) {
         this.reason = reason;
         this.explanation = explanation;
-        this.resolved = resolved;
-        this.date = date;
         this.user = user;
         this.imageReported = imageReported;
+        this.resolved = false;
+        this.date = LocalDateTime.now();
     }
 
     @Id
@@ -42,7 +36,7 @@ public class ImageReport {
         return id;
     }
 
-    public void setId(Long id) {
+    private void setId(Long id) {
         this.id = id;
     }
 
@@ -50,7 +44,7 @@ public class ImageReport {
         return reason;
     }
 
-    public void setReason(UserReport.Reason reason) {
+    private void setReason(UserReport.Reason reason) {
         this.reason = reason;
     }
 
@@ -58,7 +52,7 @@ public class ImageReport {
         return explanation;
     }
 
-    public void setExplanation(String explanation) {
+    private void setExplanation(String explanation) {
         this.explanation = explanation;
     }
 
@@ -66,15 +60,19 @@ public class ImageReport {
         return resolved;
     }
 
-    public void setResolved(Boolean resolved) {
+    private void setResolved(Boolean resolved) {
         this.resolved = resolved;
+    }
+
+    public void resolve() {
+        this.resolved = true;
     }
 
     public LocalDateTime getDate() {
         return date;
     }
 
-    public void setDate(LocalDateTime date) {
+    private void setDate(LocalDateTime date) {
         this.date = date;
     }
 
@@ -84,7 +82,7 @@ public class ImageReport {
         return user;
     }
 
-    public void setUser(User user) {
+    private void setUser(User user) {
         this.user = user;
     }
 
@@ -94,7 +92,7 @@ public class ImageReport {
         return imageReported;
     }
 
-    public void setImageReported(Image imageReported) {
+    private void setImageReported(Image imageReported) {
         this.imageReported = imageReported;
     }
 }
