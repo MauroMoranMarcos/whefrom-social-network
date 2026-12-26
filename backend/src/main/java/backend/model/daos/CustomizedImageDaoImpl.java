@@ -42,73 +42,45 @@ public class CustomizedImageDaoImpl implements CustomizedImageDao {
     public Slice<Image> find(Long categoryId, String text, int page, int size) {
 
         String[] tokens = getTokens(text);
-        String queryString = "SELECT i FROM Image i WHERE i.hidden = false";
 
-        if (tokens.length > 0) {
-            queryString += " AND ";
+        String queryString = "SELECT i FROM Image i WHERE i.hidden = false " +
+                "AND EXISTS (" +
+                "    SELECT us FROM UserSettings us " +
+                "    WHERE us.user = i.user " +
+                "    AND us.privacyPublic = true)";
+
+        if (categoryId != null) {
+            queryString += " AND EXISTS (" +
+                    "SELECT t FROM Tag t " +
+                    "WHERE t.image = i " +
+                    "AND t.category.id = :categoryId)";
         }
 
-        if (tokens.length != 0) {
-
-            for (int i = 0; i < tokens.length - 1; i++) {
-                queryString += "LOWER(i.title) LIKE LOWER(:token" + i + ") AND ";
-            }
-
-            queryString += "LOWER(i.title) LIKE LOWER(:token" + (tokens.length - 1) + ")";
-
+        for (int i = 0; i < tokens.length; i++) {
+            queryString += " AND LOWER(i.title) LIKE LOWER(:token" + i + ")";
         }
 
         queryString += " ORDER BY i.title";
 
         Query query = entityManager.createQuery(queryString).setFirstResult(page * size).setMaxResults(size + 1);
 
-        if (tokens.length != 0) {
-            for (int i = 0; i < tokens.length; i++) {
-                query.setParameter("token" + i, '%' + tokens[i] + '%');
-            }
+        if (categoryId != null) {
+            query.setParameter("categoryId", categoryId);
+        }
+
+        for (int i = 0; i < tokens.length; i++) {
+            query.setParameter("token" + i, '%' + tokens[i] + '%');
         }
 
         List<Image> images = query.getResultList();
 
-        List<Image> publicImages = new ArrayList<>();
-
-        for (Image image : images) {
-            Optional<UserSettings> userSettingsOpt = userSettingsDao.findByUser(image.getUser());
-            if (userSettingsOpt.isPresent() && userSettingsOpt.get().getPrivacyPublic()) {
-                publicImages.add(image);
-            }
-        }
-
-        List<Image> filteredImages = new ArrayList<>();
-
-        // If categoryId is used, we loop over all Tags in all Images
-        if (categoryId != null) {
-            for (Image image : publicImages) {
-                boolean hasCategory = false;
-                List<Tag> tags = tagDao.findByImageId(image.getId());
-
-                for (Tag tag : tags) {
-                    if (tag.getCategory().getId() == categoryId) {
-                        hasCategory = true;
-                        break;
-                    }
-                }
-
-                if (hasCategory) {
-                    filteredImages.add(image);
-                }
-            }
-        } else {
-            filteredImages.addAll(publicImages);
-        }
-
-        boolean hasNext = filteredImages.size() == (size + 1);
+        boolean hasNext = images.size() == size + 1;
 
         if (hasNext) {
-            filteredImages.remove(filteredImages.size() - 1);
+            images.remove(images.size() - 1);
         }
 
-        return new SliceImpl<>(filteredImages, PageRequest.of(page, size), hasNext);
+        return new SliceImpl<>(images, PageRequest.of(page, size), hasNext);
 
     }
 
@@ -127,15 +99,14 @@ public class CustomizedImageDaoImpl implements CustomizedImageDao {
 
         Query query = entityManager.createQuery(queryString).setFirstResult(page*size).setMaxResults(size+1);
 
-        if (userId != null) {
-            query.setParameter("userId", userId);
-        }
+        query.setParameter("userId", userId);
 
         List<Image> images = query.getResultList();
-        boolean hasNext = images.size() == (size+1);
+
+        boolean hasNext = images.size() == size + 1;
 
         if (hasNext) {
-            images.remove(images.size()-1);
+            images.remove(images.size() - 1);
         }
 
         return new SliceImpl<>(images, PageRequest.of(page, size), hasNext);
