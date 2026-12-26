@@ -1,5 +1,6 @@
 package backend.test.model.services;
 
+import backend.model.daos.*;
 import backend.model.entities.*;
 import backend.model.exceptions.*;
 import backend.model.services.Block;
