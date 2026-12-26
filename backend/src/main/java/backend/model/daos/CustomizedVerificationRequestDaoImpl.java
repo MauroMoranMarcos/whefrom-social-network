@@ -26,10 +26,11 @@ public class CustomizedVerificationRequestDaoImpl implements CustomizedVerificat
         Query query = entityManager.createQuery(queryString).setFirstResult(page * size).setMaxResults(size + 1);
 
         List<User> usersThatRequested = query.getResultList();
-        boolean hasNext = usersThatRequested.size() == (size+1);
+
+        boolean hasNext = usersThatRequested.size() == size + 1;
 
         if (hasNext) {
-            usersThatRequested.remove(usersThatRequested.size()-1);
+            usersThatRequested.remove(usersThatRequested.size() - 1);
         }
 
         return new SliceImpl<>(usersThatRequested, PageRequest.of(page, size), hasNext);
