@@ -80,7 +80,7 @@ public class CustomizedImageDaoImpl implements CustomizedImageDao {
         for (int i = 0; i < tokens.length; i++) {
             query.setParameter("token" + i, '%' + tokens[i] + '%');
         }
-        
+
     }
 
     private static String addKeywordsFilter(String[] tokens, String queryString) {
@@ -109,15 +109,7 @@ public class CustomizedImageDaoImpl implements CustomizedImageDao {
     @Override
     public Slice<Image> findByUserId(Long userId, Boolean sameUser, int page, int size) {
 
-        String queryString;
-
-        if (!sameUser) {
-            queryString = "SELECT i FROM Image i WHERE i.user.id = :userId AND i.hidden = false";
-        } else {
-            queryString = "SELECT i FROM Image i WHERE i.user.id = :userId";
-        }
-
-        queryString += " ORDER BY i.title";
+        String queryString = getQueryString(sameUser);
 
         Query query = entityManager.createQuery(queryString).setFirstResult(page*size).setMaxResults(size+1);
 
@@ -132,6 +124,22 @@ public class CustomizedImageDaoImpl implements CustomizedImageDao {
         }
 
         return new SliceImpl<>(images, PageRequest.of(page, size), hasNext);
+
+    }
+
+    private static String getQueryString(Boolean sameUser) {
+
+        String queryString;
+
+        if (!sameUser) {
+            queryString = "SELECT i FROM Image i WHERE i.user.id = :userId AND i.hidden = false";
+        } else {
+            queryString = "SELECT i FROM Image i WHERE i.user.id = :userId";
+        }
+
+        queryString += " ORDER BY i.title";
+
+        return queryString;
 
     }
 }
