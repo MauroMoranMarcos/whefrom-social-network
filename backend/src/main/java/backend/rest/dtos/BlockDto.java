@@ -4,10 +4,8 @@ import java.util.List;
 
 public class BlockDto<T> {
 
-    private List<T> items;
-    private boolean existMoreItems;
-
-    public BlockDto() {}
+    private final List<T> items;
+    private final boolean existMoreItems;
 
     public BlockDto(List<T> items, boolean existMoreItems) {
 
@@ -20,16 +18,8 @@ public class BlockDto<T> {
         return items;
     }
 
-    public void setItems(List<T> items) {
-        this.items = items;
-    }
-
     public boolean getExistMoreItems() {
         return existMoreItems;
-    }
-
-    public void setExistMoreItems(boolean existMoreItems) {
-        this.existMoreItems = existMoreItems;
     }
 
 }
