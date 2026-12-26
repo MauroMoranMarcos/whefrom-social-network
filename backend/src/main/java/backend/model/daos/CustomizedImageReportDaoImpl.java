@@ -18,7 +18,6 @@ public class CustomizedImageReportDaoImpl implements CustomizedImageReportDao {
     @PersistenceContext
     private EntityManager entityManager;
 
-
     @Override
     public Slice<ImageReport> find(int page, int size) {
 
@@ -28,7 +27,8 @@ public class CustomizedImageReportDaoImpl implements CustomizedImageReportDao {
         Query query = entityManager.createQuery(queryString).setFirstResult(page * size).setMaxResults(size + 1);
 
         List<Object[]> results = query.getResultList();
-        boolean hasNext = results.size() == (size + 1);
+
+        boolean hasNext = results.size() == size + 1;
 
         if (hasNext) {
             results.remove(results.size() - 1);
