@@ -39,55 +39,19 @@ public class CustomizedRewardDaoImpl implements CustomizedRewardDao {
 
     }
 
-    private static String addFilters(FilterRewardsType filterType) {
-
-        if (filterType == FilterRewardsType.STOCK_ASC_ONLY_IN_STOCK) {
-            return " r.stock > 0";
-        }
-
-        return "";
-    }
-
-    private static String addOrderBy(FilterRewardsType filterType) {
-
-        switch (filterType) {
-            case CREATION_DATE_DESC -> {
-                return " ORDER BY r.creationDate DESC";
-            }
-            case CREATION_DATE_ASC -> {
-                return " ORDER BY r.creationDate ASC";
-            }
-            case POINTS_COST_DESC -> {
-                return " ORDER BY r.pointsCost DESC";
-            }
-            case POINTS_COST_ASC -> {
-                return " ORDER BY r.pointsCost ASC";
-            }
-            case STOCK_DESC -> {
-                return " ORDER BY r.stock DESC";
-            }
-            case STOCK_ASC, STOCK_ASC_ONLY_IN_STOCK -> {
-                return " ORDER BY r.stock ASC";
-            }
-        }
-
-        return "";
-    }
-
     private static String getQueryString(Long brandId, Boolean sameBrand, FilterRewardsType filterType) {
 
         String queryString = getInitialQueryString(brandId, sameBrand);
 
-        String additionalFilter = addFilters(filterType);
-
-        if (!additionalFilter.isEmpty()) {
+        if (filterType.getFilter() != null) {
             queryString += queryString.contains(" WHERE") ? " AND" : " WHERE";
-            queryString += additionalFilter;
+            queryString += " " + filterType.getFilter();
         }
 
-        queryString += addOrderBy(filterType);
+        queryString += " ORDER BY " + filterType.getOrderBy();
 
         return queryString;
+
     }
 
     private static String getInitialQueryString(Long brandId, Boolean sameBrand) {
