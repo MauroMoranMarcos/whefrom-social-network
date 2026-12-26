@@ -49,28 +49,15 @@ public class CustomizedImageDaoImpl implements CustomizedImageDao {
                 "    WHERE us.user = i.user " +
                 "    AND us.privacyPublic = true)";
 
-        if (categoryId != null) {
-            queryString += " AND EXISTS (" +
-                    "SELECT t FROM Tag t " +
-                    "WHERE t.image = i " +
-                    "AND t.category.id = :categoryId)";
-        }
+        queryString = addCategoryFilter(categoryId, queryString);
 
-        for (int i = 0; i < tokens.length; i++) {
-            queryString += " AND LOWER(i.title) LIKE LOWER(:token" + i + ")";
-        }
+        queryString = addKeywordsFilter(tokens, queryString);
 
         queryString += " ORDER BY i.title";
 
         Query query = entityManager.createQuery(queryString).setFirstResult(page * size).setMaxResults(size + 1);
 
-        if (categoryId != null) {
-            query.setParameter("categoryId", categoryId);
-        }
-
-        for (int i = 0; i < tokens.length; i++) {
-            query.setParameter("token" + i, '%' + tokens[i] + '%');
-        }
+        setQueryParameters(categoryId, query, tokens);
 
         List<Image> images = query.getResultList();
 
@@ -81,6 +68,41 @@ public class CustomizedImageDaoImpl implements CustomizedImageDao {
         }
 
         return new SliceImpl<>(images, PageRequest.of(page, size), hasNext);
+
+    }
+
+    private static void setQueryParameters(Long categoryId, Query query, String[] tokens) {
+
+        if (categoryId != null) {
+            query.setParameter("categoryId", categoryId);
+        }
+
+        for (int i = 0; i < tokens.length; i++) {
+            query.setParameter("token" + i, '%' + tokens[i] + '%');
+        }
+        
+    }
+
+    private static String addKeywordsFilter(String[] tokens, String queryString) {
+
+        for (int i = 0; i < tokens.length; i++) {
+            queryString += " AND LOWER(i.title) LIKE LOWER(:token" + i + ")";
+        }
+
+        return queryString;
+
+    }
+
+    private static String addCategoryFilter(Long categoryId, String queryString) {
+
+        if (categoryId != null) {
+            queryString += " AND EXISTS (" +
+                    "SELECT t FROM Tag t " +
+                    "WHERE t.image = i " +
+                    "AND t.category.id = :categoryId)";
+        }
+
+        return queryString;
 
     }
 
