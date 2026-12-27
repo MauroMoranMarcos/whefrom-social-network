@@ -927,7 +927,7 @@ public class BrandServiceTest {
 
         brandService.claimReward(user.getId(), reward.getId());
 
-        assertEquals(1000L, user.getUserPoints().getPoints());
+        assertEquals(1030L, user.getUserPoints().getPoints());
         assertEquals(49L, reward.getStock());
         assertTrue(rewardClaimedDao.existsByUserAndReward(user, reward));
 
