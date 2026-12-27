@@ -18,7 +18,8 @@
     </parent>
     
     <properties>
-    
+
+        <sql.skip>false</sql.skip>
         <!--  Data source properties -->
         <dataSource.user>whefrom</dataSource.user>
         <dataSource.password>whefrom</dataSource.password>
@@ -159,6 +160,15 @@
                     </dependency>
                 </dependencies>
                 <configuration>
+                    <skip>${sql.skip}</skip>
+                    <driver>${jdbcDriver.className}</driver>
+                    <url>${dataSource.url}</url>
+                    <username>${dataSource.user}</username>
+                    <password>${dataSource.password}</password>
+                    <autocommit>true</autocommit>
+                    <onError>continue</onError>
+                    <orderFile>ascending</orderFile>
+                    <!--Production-->
                     <driver>${jdbcDriver.className}</driver>
                     <url>${dataSource.url}</url>
                     <username>${dataSource.user}</username>
